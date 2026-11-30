@@ -181,14 +181,19 @@
             var base = String(window.__STREMIO_SERVER_URL__ || '').replace(/\/+$/, '');
             var url = base + '/' + encodeURIComponent(s.infoHash)
                 + (s.fileIdx != null ? '/' + encodeURIComponent(s.fileIdx) : '') + '/stats.json';
+            // The server answers 200 with a null body while the torrent is
+            // not (or no longer) active. cb runs exactly once either way.
             RT.fetchTimeout(url, 4000).then(function(r) { return r.json(); }).then(function(j) {
+                if (!j) {
+                    st.error = 'torrent not active on the streaming server yet';
+                    return;
+                }
                 st.speed = j.downloadSpeed;
                 st.peers = j.peers;
                 st.swarm = j.swarmSize;
                 st.progress = j.streamProgress;
                 st.size = j.streamLen;
-                cb(st);
-            }, function(e) {
+            }).then(function() { cb(st); }, function(e) {
                 st.error = 'torrent stats unavailable (' + ((e && e.message) || 'error') + ')';
                 cb(st);
             });
