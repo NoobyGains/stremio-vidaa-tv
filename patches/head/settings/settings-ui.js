@@ -158,6 +158,8 @@
             '@reset-tweaks',
             'copy-config-backup-url',
             'show-vidaa-diagnostics',
+            'show-vidaa-logs',
+            'log-error-indicator-toggle',
             '@exit'
         ];
 
