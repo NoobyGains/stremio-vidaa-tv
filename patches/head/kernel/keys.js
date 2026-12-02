@@ -45,7 +45,12 @@
         f: 70,
         escape: 27,
         bracketLeft: 219,
-        bracketRight: 221
+        bracketRight: 221,
+        left: 37,
+        up: 38,
+        right: 39,
+        down: 40,
+        enter: 13
     };
 
     var registrations = [];

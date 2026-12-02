@@ -75,6 +75,7 @@
 
         var modal = document.createElement('div');
         modal.id = config.id;
+        modal.setAttribute('data-vidaa-modal', '');
         modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.82);z-index:100002;display:flex;align-items:center;justify-content:center;padding:24px;';
 
         var panel = document.createElement('div');
@@ -145,6 +146,162 @@
     };
     window.__closeVidaaModalById = closeModalById;
     window.__createVidaaModal = UI.modal;
+
+    // ── remote D-pad navigation inside VIDAA modals ──────────────────
+    // Theater's spatial navigation (FocusNode/FocusArea) only knows the
+    // app's own components: with one of our modals open, the arrows kept
+    // moving focus in the screen BEHIND the scrim and the modal could not
+    // be operated from the remote at all. While a modal is open, the
+    // arrows move DOM focus between the modal's own focusables
+    // (nearest element in the pressed direction), Up/Down scroll the
+    // nearest scrollable area when nothing lies further that way, and OK
+    // activates the focused button. The keys are suppressed so the app
+    // underneath never reacts. Text inputs keep Left/Right (caret) and OK.
+    var FOCUSABLE = 'button, a[href], input, select, textarea, [tabindex="0"]';
+
+    function topModal() {
+        var all = document.querySelectorAll('[data-vidaa-modal]');
+        return all.length ? all[all.length - 1] : null;
+    }
+
+    // Rendered AND not clipped away by a scrolling ancestor (a toolbar
+    // scrolled out of a section body must not attract focus).
+    function isShown(el, root) {
+        var r = el.getBoundingClientRect();
+        if (!(r.width > 0 && r.height > 0)) return false;
+        for (var n = el.parentNode; n && n !== root && n.nodeType === 1; n = n.parentNode) {
+            if (n.scrollHeight > n.clientHeight + 4 || n.scrollWidth > n.clientWidth + 4) {
+                var c = n.getBoundingClientRect();
+                if (r.bottom <= c.top + 2 || r.top >= c.bottom - 2 || r.right <= c.left + 2 || r.left >= c.right - 2) return false;
+            }
+        }
+        return true;
+    }
+
+    function visibleFocusables(root) {
+        var list = root.querySelectorAll(FOCUSABLE);
+        var out = [];
+        for (var i = 0; i < list.length; i++) {
+            var el = list[i];
+            if (el.disabled) continue;
+            if (isShown(el, root)) out.push(el);
+        }
+        return out;
+    }
+
+    function isTextField(el) {
+        if (!el) return false;
+        var tag = el.tagName;
+        if (tag === 'TEXTAREA') return true;
+        return tag === 'INPUT' && !/^(button|checkbox|radio|submit|reset|range)$/i.test(el.type || '');
+    }
+
+    // Nearest candidate whose center lies in the pressed direction.
+    // Left/Right stay on the same row (vertical overlap required), so the
+    // end of a toolbar is a stop rather than a jump to the header; Up/Down
+    // prefer candidates overlapping horizontally, then the nearest by
+    // distance along the axis plus a penalty for drifting off it.
+    function nextInDirection(from, candidates, dir) {
+        var a = from.getBoundingClientRect();
+        var ax = a.left + a.width / 2, ay = a.top + a.height / 2;
+        var best = null, bestScore = Infinity;
+        for (var i = 0; i < candidates.length; i++) {
+            var el = candidates[i];
+            if (el === from) continue;
+            var b = el.getBoundingClientRect();
+            var bx = b.left + b.width / 2, by = b.top + b.height / 2;
+            var dx = bx - ax, dy = by - ay;
+            var along, across;
+            if (dir === 'left') { along = -dx; across = Math.abs(dy); }
+            else if (dir === 'right') { along = dx; across = Math.abs(dy); }
+            else if (dir === 'up') { along = -dy; across = Math.abs(dx); }
+            else { along = dy; across = Math.abs(dx); }
+            if (along <= 1) continue;
+            var horizontal = (dir === 'left' || dir === 'right');
+            var overlap = horizontal
+                ? Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)
+                : Math.min(a.right, b.right) - Math.max(a.left, b.left);
+            if (horizontal && overlap <= 0) continue;
+            var score = along + across * 2 + (overlap > 0 ? 0 : 100000);
+            if (score < bestScore) { bestScore = score; best = el; }
+        }
+        return best;
+    }
+
+    function scrollableAncestor(el, stop) {
+        for (var n = el; n && n !== stop; n = n.parentNode) {
+            if (n.nodeType !== 1) continue;
+            if (n.scrollHeight > n.clientHeight + 4) {
+                var oy = window.getComputedStyle(n).overflowY;
+                if (oy === 'auto' || oy === 'scroll') return n;
+            }
+        }
+        return null;
+    }
+
+    function firstScrollable(root) {
+        var all = root.querySelectorAll('*');
+        for (var i = 0; i < all.length; i++) {
+            var n = all[i];
+            if (n.scrollHeight > n.clientHeight + 4) {
+                var oy = window.getComputedStyle(n).overflowY;
+                if (oy === 'auto' || oy === 'scroll') return n;
+            }
+        }
+        return null;
+    }
+
+    function focusEl(el) {
+        try { el.focus(); } catch (e) {}
+        if (el.scrollIntoView) {
+            try { el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) { el.scrollIntoView(false); }
+        }
+    }
+
+    if (window.__vidaaKeys) {
+        window.__vidaaKeys.on(['left', 'right', 'up', 'down', 'enter'], function(e) {
+            var modal = topModal();
+            var active = document.activeElement;
+            var inside = active && active !== document.body && modal.contains(active);
+            var dir = e.keyCode === 37 ? 'left' : e.keyCode === 39 ? 'right'
+                : e.keyCode === 38 ? 'up' : e.keyCode === 40 ? 'down' : 'enter';
+
+            if (dir === 'enter') {
+                if (inside && isTextField(active)) return true; // let the field submit natively
+                if (inside && typeof active.click === 'function') active.click();
+                return false;
+            }
+            if (inside && isTextField(active) && (dir === 'left' || dir === 'right')) return true;
+
+            var items = visibleFocusables(modal);
+            if (!inside) {
+                if (items.length) focusEl(items[0]);
+                return false;
+            }
+            var next = isShown(active, modal) ? nextInDirection(active, items, dir) : null;
+            var vertical = (dir === 'up' || dir === 'down');
+            var area = vertical ? scrollableAncestor(active, modal) : null;
+            var canScroll = !!area && (dir === 'down'
+                ? area.scrollTop + area.clientHeight < area.scrollHeight - 2
+                : area.scrollTop > 0);
+            // Finish scrolling the current area before focus leaves it
+            // (e.g. Up on a sticky toolbar scrolls the list back first).
+            if (next && !(canScroll && !area.contains(next))) {
+                focusEl(next);
+                return false;
+            }
+            if (vertical) {
+                if (!area) area = firstScrollable(modal);
+                if (area) area.scrollTop += (dir === 'down' ? 1 : -1) * Math.max(80, Math.round(area.clientHeight * 0.6));
+            }
+            return false;
+        }, {
+            // Not opts.suppress: the handler returns false to consume the
+            // key, and returns true to let a text field keep it.
+            priority: 950,
+            when: function() { return !!topModal(); }
+        });
+    }
 
     // ── shared stream-advice copy (P1.7) ─────────────────────────────
     // The trailing "what actually helps" clause of stall/limit messages —
