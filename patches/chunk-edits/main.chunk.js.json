@@ -21,6 +21,16 @@
       "note": "App root (Issue #34): destructure ctx.settings with {lazy:!0} so interfaceLanguage is a reactive getter even when ctx.settings starts as {} before the initial debounced core state update fires.",
       "find": "{interfaceLanguage:m}=(0,h.J)(n.settings)",
       "replace": "{interfaceLanguage:m}=(0,h.J)(n.settings,{lazy:!0})"
+    },
+    {
+      "note": "Ctx sync: core-web 0.65.1 made PullUserFromAPI a struct variant, so the bare {action:\"PullUserFromAPI\"} that Theater 1.10.0 sends is rejected (\"missing field `args`\"). Send args:{} so the user pull succeeds.",
+      "find": "syncUser:()=>e.dispatchAction(\"PullUserFromAPI\")",
+      "replace": "syncUser:()=>e.dispatchAction(\"PullUserFromAPI\",{})"
+    },
+    {
+      "note": "Boot sync: upstream awaits user -> addons -> library -> notifications in one chain, so the first rejection (the PullUserFromAPI one above) silently skipped every later step: addons, library and continue-watching never re-synced after login (issue #39, stale series/addons on existing installs). Run each step on its own and log failures instead of aborting the chain.",
+      "find": "n.isAuthenticated()&&(await n.syncUser(),await n.syncAddons(),await n.syncLibrary(),await n.syncNotifications())",
+      "replace": "n.isAuthenticated()&&await[n.syncUser,n.syncAddons,n.syncLibrary,n.syncNotifications].reduce(((e,t)=>e.then(t).catch((e=>console.warn(\"[vidaa:sync] Ctx sync step failed:\",e)))),Promise.resolve())"
     }
   ],
   "fixTrailingNewline": "ensure"
