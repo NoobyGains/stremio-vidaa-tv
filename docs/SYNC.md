@@ -7,7 +7,9 @@ source fork. Keeping that separation mechanical is the whole point of the layout
 upstream/                  replaceable Stremio artifacts (never hand-edit)
   theater-1.10.0/          the compiled TV frontend (chunks, assets; dir is
                            recorded in UPSTREAM.lock.json, build reads it from there)
-  core-web/<version>/      stremio-core-web engine (v5-worker.js + wasm)
+  core-web/<version>/      modern stremio-core-web engine (v5-worker.js + wasm)
+  core-web-legacy/<version>/  legacy engine for browsers without wasm reference
+                           types (issue #37) — see "Two engines" below
   translations/            50 per-language translation chunks
 UPSTREAM.lock.json         version + source URL + SHA-256 of every upstream file
 patches/                   everything that makes this a VIDAA build
@@ -40,13 +42,19 @@ patches/                   everything that makes this a VIDAA build
                            (not filenames) fixes the inline order
   chunk-edits/*.json       surgical {find, replace} ops on pristine chunks
   custom/core.chunk.js     the worker-factory shim that swaps in the v5 engine
+                           and picks modern vs legacy per device (a template:
+                           the build fills engine versions + inlines
+                           custom/wasm-detect.js, the ONE wasm feature detector,
+                           which sw.js also inlines)
   index.template.html      page skeleton ({{VERSION}}, {{COMMIT}} stamped at build)
   sw.template.js           service worker (cache manifest generated at build)
 scripts/build.mjs          assembles app/ from the above; enforces the lock;
                            minifies the patch layer at inline time (esbuild,
                            ES5 target, output-only — patches/ sources stay
                            readable; --no-minify for debugging builds)
-app/                       build output — this is what gets deployed (gitignored)
+app/                       build output — this is what gets deployed (committed;
+                           CI rebuilds it on deploy). The legacy engine ships in
+                           app/core-legacy/
 ```
 
 `npm run build` fails loudly if a chunk edit's `find` string no longer matches
@@ -68,7 +76,8 @@ components are:
 
 | Component | Source | Current |
 |---|---|---|
-| Engine | `@stremio/stremio-core-web` on npm (MIT) | 0.65.1 |
+| Engine (modern) | `@stremio/stremio-core-web` on npm (MIT) | 0.69.1 (npm `latest`, synced 2026-12-02) |
+| Engine (legacy, Chromium < 96) | `@stremio/stremio-core-web` on npm (MIT) | 0.57.0 — the newest build without wasm reference types; pinned, see [Two engines](#two-engines) |
 | Translations | [Stremio/stremio-translations](https://github.com/Stremio/stremio-translations) | master, synced 2026-10-08 |
 | WebTorrent trackers | [ngosang/trackerslist](https://github.com/ngosang/trackerslist) websocket list | master, synced 2026-10-07 |
 | TV frontend | Stremio CDN (`wn7lso8ghdka.stremio.com/hisense/<ver>/`, current version only) · dumps at [ananjaser1211/stremio-hisense-tvos](https://github.com/ananjaser1211/stremio-hisense-tvos) | **1.10.0** (re-baselined 2026-10-08; still no sync path — see Provenance) |
@@ -77,7 +86,9 @@ components are:
 
 ```bash
 # 1. Engine (find the latest version at https://www.npmjs.com/package/@stremio/stremio-core-web)
-node scripts/sync-core.mjs --version 0.65.1
+node scripts/sync-core.mjs --version 0.69.1
+#    The legacy engine is synced separately and rarely (see "Two engines"):
+#    node scripts/sync-core.mjs --version 0.57.0 --legacy
 
 # 2. Translations (prints a per-language merge report)
 node scripts/sync-translations.mjs
@@ -98,6 +109,12 @@ node scripts/probe-core.mjs    # boots the site headlessly; confirms the WASM co
 node scripts/probe-server.mjs  # boots with a mock streaming server; confirms ?server= sync,
                                 # StreamingServer.Reload, and the core's server client (all
                                 # resources must reach Ready)
+node scripts/probe-actions.mjs --out new.json   # sends EVERY action shape Theater + the
+                                # patches dispatch; any deserialisation rejection ("missing
+                                # field", "unknown variant") of a shipped shape fails it
+node scripts/probe-actions.mjs --core legacy     # the same against the legacy engine
+node scripts/probe-actions.mjs --diff old.json new.json  # verdict + state-shape drift
+                                # between two engines (run the old build with --dir)
 
 # 6. Manual TV smoke checklist (before deploying — the suite can't cover real hardware)
 #    login · browse Board/Discover/Search · play a Real-Debrid stream · subtitles
@@ -110,10 +127,96 @@ node scripts/probe-server.mjs  # boots with a mock streaming server; confirms ?s
 ### If the new engine breaks the old UI
 
 State-model drift between stremio-core versions can break the Theater UI in ways
-the tests catch (or only the TV reveals). Bisect: `node scripts/sync-core.mjs
---version 0.60.2` (then repeat steps 3–4) until you find the newest version that
-works, and pin that in `UPSTREAM.lock.json`. Git history holds every predecessor
-— `git revert` the sync commit to roll back entirely.
+the tests catch (or only the TV reveals). `probe-actions.mjs` is the first
+check: a rejected action shape is fixed with a chunk edit, like the
+`PullUserFromAPI` `args: {}` edit in `main.chunk.js.json` (Theater sends the
+bare action; every core from 0.57.0 on requires `args`). Otherwise bisect:
+`node scripts/sync-core.mjs --version 0.60.2` (then repeat steps 4–5) until you
+find the newest version that works, and pin that in `UPSTREAM.lock.json`. Git
+history holds every predecessor — `git revert` the sync commit to roll back
+entirely.
+
+0.65.1 → 0.69.1 (2026-12-02) needed no new edit: every shipped action shape
+is accepted, a 0.65.1 profile (storage schema 25) migrates to 31 with settings
+and library intact, and the state change is additive apart from
+`player.audioPreference` / `subtitlePreference` / `videoScale`, which nothing
+reads.
+
+## Two engines
+
+**Why.** From 0.58.0 on, `stremio-core-web` is compiled with WebAssembly
+reference types (`externref`), plus multi-value, bulk memory and non-trapping
+float-to-int (its `target_features` custom section; 0.57.0 has only mutable
+globals). Chromium ships reference types from 96
+([webassembly.org/features](https://webassembly.org/features/)), so older TV
+browsers — Hisense VIDAA U6 runs Chromium 88 — fail to compile the engine
+(`CompileError: WebAssembly.instantiateStreaming(): invalid value type
+'externref'`) and Theater shows "Something went wrong!" (issue #37,
+reproduced on a real Chromium 88.0.4324 build). So the site ships both:
+
+| | files | lock component |
+|---|---|---|
+| modern | `app/v5-worker.js` + `app/stremio_core_web_bg.wasm` | `core-web` |
+| legacy | `app/core-legacy/v5-worker.js` + its wasm (the bundled worker fetches the wasm relative to its own URL) | `core-web-legacy` |
+
+**Which one runs.** `patches/custom/core.chunk.js` decides when Theater asks
+for the core worker:
+
+1. `?core=legacy|modern|auto` in the page URL (one load; for testing);
+2. else localStorage `vidaa_core_engine` = `legacy` | `modern` (persistent;
+   for support — remove the key to go back to automatic);
+3. else automatic: `WebAssembly.validate` on four tiny modules, one per
+   feature the modern engine needs (`patches/custom/wasm-detect.js`). All
+   valid → modern; otherwise, or if detection throws → legacy (it runs
+   everywhere the modern one does).
+
+A forced `legacy` on a profile a newer core already wrote is ignored (with the
+reason recorded): 0.57.0 refuses to downgrade storage ("Downgrade storage
+schema version from 31 to 22 is not allowed"). A TV that needs legacy never
+ran a newer core, so automatic selection never hits this.
+
+The choice, the reason and the detected features are in
+`window.__VIDAA_CORE_ENGINE__`, the console (`[core] engine: ...`), and the
+diagnostics **Debug Blob** / issue URL (`coreEngine`), so bug reports show it.
+
+**Offline.** `sw.js` runs the same detector at install time and precaches
+only that device's engine (a modern TV never downloads the legacy 5 MB wasm);
+if detection is unsure it precaches both. Whatever engine the page loads is
+also cached at runtime by the fetch handler, so a forced override works
+offline after one online load.
+
+**Guards.** `sync-core.mjs --legacy` refuses a version whose wasm needs a
+feature Chromium 88 lacks (0.58.0+). `build.mjs` re-checks that, and fails if
+the modern engine needs a feature beyond the legacy engine's that
+`wasm-detect.js` does not test — add a test there before shipping such a
+core (e.g. SIMD or exceptions in a future release). Both read the wasm with
+`scripts/lib/wasm-features.mjs` (target_features + a structural externref
+scan). The lock records each engine's `wasmFeatures` and `storageSchema`.
+
+**Updating the legacy engine.** Only if Stremio ever publishes a newer build
+without reference types: `node scripts/sync-core.mjs --version <x.y.z>
+--legacy`, `node scripts/build.mjs --update-lock`, `node
+scripts/probe-actions.mjs --core legacy`, `npx playwright test
+tests/core-engines.spec.js`. Theater's action shapes are accepted by 0.57.0
+exactly as by 0.69.1 (including `PullUserFromAPI` with `args: {}`), and
+nothing Theater or the patches read is missing from its state.
+
+**Real-browser check.** A Chromium 88 snapshot (Windows: chromium-browser-
+snapshots `Win_x64/827102/chrome-win.zip`, the M88 branch point) runs under
+Playwright: `node scripts/probe-actions.mjs --executable <path>/chrome.exe`
+boots the app there, picks legacy automatically and runs every action shape.
+
+**The rest of the page on old TVs.** The patch layer is ES5 and Theater runs
+on Chromium 88, but the vendored WebTorrent 3.0.21 calls
+`Uint8Array.prototype.toHex` / `toBase64`, `Uint8Array.fromHex` (Chrome
+140+), `AbortSignal.timeout` (124+) and `crypto.randomUUID` (92+) without
+fallbacks — on Chromium 88 every torrent failed with "r.toBase64 is not a
+function". `patches/head/torrents/webtorrent-compat.js` defines exactly those
+when missing (`window.__VIDAA_POLYFILLS__` lists what it installed;
+`tests/webtorrent-compat.spec.js` compares them with the natives). After
+bumping the vendored WebTorrent, grep the bundle for newer APIs and re-run the
+Chromium 88 check: seed a file, read it back, and fetch its `streamURL`
+through the service worker.
 
 ## Everyday maintenance
 
@@ -205,6 +308,7 @@ works, and pin that in `UPSTREAM.lock.json`. Git history holds every predecessor
   find them via `n.e(<coreChunkId>)` in the new main.js), re-baseline the
   translation wrappers, then run the full verify ladder).
 - **Engine**: `@stremio/stremio-core-web` from npm; `sync-core.mjs` bundles the
-  package's CommonJS worker into a self-contained classic worker with esbuild.
+  package's CommonJS worker into a self-contained classic worker with esbuild
+  (both engines; the wasm is the package's, byte-for-byte).
 - **Deployment**: GitHub Actions builds `app/` and force-pushes it to the
   `gh-pages` branch; GitHub Pages serves that branch.
