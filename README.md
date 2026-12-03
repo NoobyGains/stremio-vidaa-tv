@@ -50,7 +50,7 @@ This project takes Stremio's latest **Theater `1.10.0`** TV interface and **`@st
 | Capability | Official VIDAA Store (*Stremio Lite*) | ✨ **Stremio for Projectors &amp; VIDAA (This Build)** |
 | :--- | :---: | :--- |
 | **Community Addons (Torrentio, Debrid, etc.)** | ❌ Stripped / Blocked | ✅ **100% Full Addon Sync** from your Stremio account |
-| **TV Search &amp; URL Keyboard Input** | ❌ Broken on many VIDAA firmwares | ✅ **Multi-layer VIDAA OSK fix** (search &amp; server fields always respond) |
+| **TV Search &amp; URL Keyboard Input** | ❌ Broken on many VIDAA firmwares | ✅ **VIDAA OSK fix** (search &amp; server fields always respond; search waits until you pause or press OK/Done, and the field keeps focus while you type) |
 | **Playback Stability (4K Remuxes)** | ❌ Stalls after 30–40s | ✅ **Stall Recovery Coordinator** + DNS/TLS preconnect + buffer tuning |
 | **4K Dolby Vision + HDR10 + Atmos** | ⚠️ Crashes on wrong container | ✅ **Native 4K MKV decode** + **Yellow** button hardware player handoff |
 | **Stream Compatibility Hints** | ❌ Generic *"Video not supported"* | ✅ **Exact codec diagnosis** + opt-in **Stream Compatibility Badges** |

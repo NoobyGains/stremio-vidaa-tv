@@ -106,10 +106,12 @@ test.describe('Server URL configuration', () => {
 });
 
 test.describe('VIDAA keyboard fix', () => {
-  test('patch version is set to 5', async ({ page }) => {
+  test('patch version is set to 6', async ({ page }) => {
+    // v6 (issue #38): one value owner for text fields instead of three
+    // immediate mirror layers — see tests/search-typing.spec.js.
     await bootApp(page, { core: 'none' });
     const patchVersion = await page.evaluate(() => window.__STREMIO_PATCH_VERSION__);
-    expect(patchVersion).toBe(5);
+    expect(patchVersion).toBe(6);
   });
 
   test('input value setter is overridden', async ({ page }) => {

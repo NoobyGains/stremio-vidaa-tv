@@ -1022,42 +1022,10 @@ module.exports = {
       };
       return (0, o.Rc)((() => {
         e2.autoFocus && n2();
-      })), (u2 = Xt()).addEventListener("submit", c2), u2.addEventListener("change", s2), u2.addEventListener("keydown", function(t3) {
-        if ("Enter" === t3.key || 13 === t3.keyCode || "Select" === t3.key) {
-          var n3 = t3.target.value;
-          e2.onSubmit && e2.onSubmit(n3), e2.onChange && e2.onChange(n3);
-        }
-      }), u2.addEventListener("blur", function() {
-        var n3 = u2.value;
-        if (n3 && n3.length > 0) {
-          e2.onSubmit && e2.onSubmit(n3);
-          e2.onChange && e2.onChange(n3);
-        }
-      }), u2.addEventListener("input", function() {
-        var n3 = u2.value;
-        if (n3 && n3.length > 0) {
-          e2.onChange && e2.onChange(n3);
-        }
-      }), (function() {
-        var _lastVal = "", _poll = setInterval(function() {
-          if (!u2 || !u2.parentNode) {
-            clearInterval(_poll);
-            return;
-          }
-          var v2 = u2.value || "";
-          if (v2 !== _lastVal) {
-            _lastVal = v2;
-            if (v2.length > 0) {
-              e2.onChange && e2.onChange(v2);
-            } else {
-              e2.onChange && e2.onChange("");
-            }
-          }
-        }, 500);
-      })(), u2.$$input = l2, u2.$$click = a2, (0, r.Yx)(t2, u2), (0, o.gb)(((t3) => {
+      })), (u2 = Xt()).addEventListener("submit", c2), window.__vidaaBindTextField ? window.__vidaaBindTextField(u2, e2, o.Ki) : u2.addEventListener("change", s2), u2.$$input = l2, u2.$$click = a2, (0, r.Yx)(t2, u2), (0, o.gb)(((t3) => {
         var n3 = C()(e2.class, Jt["text-input"]), o2 = e2.placeholder;
         return n3 !== t3.e && (0, r.s7)(u2, t3.e = n3), o2 !== t3.t && (0, r.Bq)(u2, "placeholder", t3.t = o2), t3;
-      }), { e: void 0, t: void 0 }), (0, o.gb)((() => u2.value = e2.value)), u2;
+      }), { e: void 0, t: void 0 }), (0, o.gb)((() => u2.__vidaaSetFromApp ? u2.__vidaaSetFromApp(e2.value) : u2.value = e2.value)), u2;
       var u2;
     };
     (0, r.z_)(["click", "input"]);
@@ -1093,7 +1061,7 @@ module.exports = {
         t2.isTitan || t2.isNetTV ? E2() : C2();
       };
       return (0, r.EH)((async () => {
-        n2.isAuthenticated() && (await n2.syncUser(), await n2.syncAddons(), await n2.syncLibrary(), await n2.syncNotifications());
+        n2.isAuthenticated() && await [n2.syncUser, n2.syncAddons, n2.syncLibrary, n2.syncNotifications].reduce(((e3, t3) => e3.then(t3).catch(((e4) => console.warn("[vidaa:sync] Ctx sync step failed:", e4)))), Promise.resolve());
       })), (0, r.EH)((() => {
         if (m2) {
           const t3 = m2(), n3 = f.C_.find((({ ietf: e3, alpha3: n4 }) => e3 === t3 || n4.includes(t3)));
