@@ -57,8 +57,8 @@
     }, H2 = () => {
       var e3;
       return !(null === (e3 = k2()) || void 0 === e3 || !e3.length);
-    }, P2 = (e3) => {
-      g2({ query: e3 });
+    }, P2 = (e3, n3) => {
+      g2({ query: e3 }, !!n3);
     }, T2 = (e3) => {
       b2(e3);
     }, S2 = (e3, n3) => {
@@ -75,27 +75,7 @@
     })), (0, a.EH)((() => {
       const { query: e3 } = h2();
       e3 && (v2.load(e3), v2.loadCatalogs(0));
-    })), (function() {
-      var _pv = "", _pi = setInterval(function() {
-        try {
-          var el = document.querySelector('input[type="text"]') || document.querySelector("input[placeholder]") || document.querySelector("input");
-          if (!el) return;
-          var cv = el.value || "";
-          if (cv !== _pv) {
-            _pv = cv;
-            if (cv.length > 0) {
-              P2(cv);
-            } else if (_pv === "") {
-              P2("");
-            }
-          }
-        } catch (e3) {
-        }
-      }, 100);
-      (0, a.Ki)((function() {
-        clearInterval(_pi);
-      }));
-    })(), (0, a.Ki)((() => {
+    })), (0, a.Ki)((() => {
       v2.unload();
     })), (0, a.a0)(l.YW, { get class() {
       return j.search;
@@ -131,7 +111,7 @@
             }, index: n3, get itemIndex() {
               return f2();
             }, get autoFocus() {
-              return p2() === n3;
+              return p2() === n3 && !(window.__vidaaKeepTypingFocus && window.__vidaaKeepTypingFocus());
             }, onFocus: T2, onChange: S2, onSelect: Y2 }) });
           } }), null), (0, a.gb)((() => (0, r.s7)(e3, j.container))), e3;
         } }), (0, a.a0)(a.YG, { get when() {
