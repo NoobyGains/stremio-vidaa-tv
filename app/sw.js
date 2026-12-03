@@ -1,4 +1,4 @@
-var CACHE_NAME = 'stremio-vidaa-v9-be5c415';
+var CACHE_NAME = 'stremio-vidaa-v9-c29fa12';
 var ASSETS = [
   "./",
   "./PlusJakartaSans.ttf",
