@@ -214,11 +214,9 @@ const CASES = `[
   { id: 'meta_details.Rate(null)', field: 'meta_details', src: 'theater', shipped: true,
     build: () => ({ action: 'MetaDetails', args: { action: 'Rate', args: null } }) },
   { id: 'patch.mark-season-watched.MarkVideoAsWatched', field: 'meta_details', src: 'patch', shipped: true,
-    known: 'pre-existing on every engine (0.57.0, 0.65.1, 0.69.1): core wants the tuple [Video, bool], like Theater sends; the patch also reads meta_details.metaItem.ready.videos, which does not exist (core: metaItem.content.content.videos)',
-    build: () => ({ action: 'MetaDetails', args: { action: 'MarkVideoAsWatched', args: { id: 'prbs1:1:2', isWatched: true } } }) },
-  { id: 'patch.native-player.Ctx.MarkAsWatched', field: 'ctx', src: 'patch', shipped: true,
-    known: 'pre-existing on every engine: Ctx has no MarkAsWatched variant (MetaDetails MarkAsWatched(bool) / Player MarkVideoAsWatched([Video, bool]) exist); the patch also reads player.metaItem.id and player.video, which do not exist (core: player.metaItem.content.id, player.selected)',
-    build: () => ({ action: 'Ctx', args: { action: 'MarkAsWatched', args: { id: 'prbs1', videoId: 'prbs1:1:1', isWatched: true } } }) },
+    build: () => ({ action: 'MetaDetails', args: { action: 'MarkVideoAsWatched', args: [{ id: 'prbs1:1:2', released: '2020-01-01T00:00:00.000Z' }, true] } }) },
+  { id: 'patch.native-player.Player.MarkVideoAsWatched', field: 'player', src: 'patch', shipped: true,
+    build: () => ({ action: 'Player', args: { action: 'MarkVideoAsWatched', args: [{ id: 'prbs1:1:1', released: null }, true] } }) },
   { id: 'ctx.AddToLibrary', field: 'ctx', src: 'theater', shipped: true,
     build: (env) => ({ action: 'Ctx', args: { action: 'AddToLibrary', args: env.metaItem } }) },
   { id: 'ctx.RewindLibraryItem', field: 'ctx', src: 'theater', shipped: true,
@@ -267,15 +265,12 @@ const STATE_PATHS = [
   'streaming_server.settings',
   'meta_details.metaItem.content.content.videos',
   'meta_details.streams',
-  'meta_details.metaItem.ready.videos',      // read by library/mark-season-watched.js
   'meta_details.addonStreams',               // read by player/autoplay-best.js, heavy-stream-help.js
   'player.selected.stream',
   'player.selected.stream.url',
   'player.selected.stream.deepLinks.player',
   'player.metaItem',
   'player.metaItem.content.id',
-  'player.metaItem.id',                      // read by kernel/native-player.js
-  'player.video',                            // read by kernel/native-player.js
   'player.stream',                           // read by player/stream-stats.js, torrents, blob
   'player.seriesInfo',
   'player.nextVideo',
