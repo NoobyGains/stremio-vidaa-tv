@@ -495,6 +495,35 @@ test.describe('codex-13 · torrent stats fetch deadline', () => {
   });
 });
 
+// ── codex-14 · the Logs subscription ends with the panel ─────────────────
+test.describe('codex-14 · Logs live-update subscription', () => {
+  test('closing Logs on "Previous session" releases its log listener', async ({ page }) => {
+    await bootApp(page, { core: 'none' });
+    const r = await page.evaluate(async () => {
+      const L = window.__vidaaLogs;
+      const orig = L.onEntry;
+      let active = 0;
+      L.onEntry = function (fn) {
+        active++;
+        const unsub = orig.call(L, fn);
+        let off = false;
+        return function () { if (!off) { off = true; active--; } return unsub(); };
+      };
+      window.__showVidaaLogs();
+      const prev = Array.prototype.find.call(document.querySelectorAll('[data-vidaa-modal] button'),
+        (b) => b.textContent === 'Previous session');
+      prev.click();
+      const whileOpen = active;
+      window.__vidaaDiagnostics.close();
+      console.log('codex-14: an entry after the panel closed');
+      await new Promise((res) => setTimeout(res, 1300));
+      return { whileOpen, afterClose: active };
+    });
+    expect(r.whileOpen).toBe(1);
+    expect(r.afterClose).toBe(0);
+  });
+});
+
 // ── codex-5 · LAN dev server path containment (node-only) ───────────────
 function freePort() {
   return new Promise((resolve, reject) => {

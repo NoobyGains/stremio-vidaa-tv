@@ -369,6 +369,10 @@
         if (body.__vidaaLogsUnsub) body.__vidaaLogsUnsub();
         var pending = null;
         var unsub = L.onEntry(function() {
+            // Panel closed or tab switched: drop the subscription whatever
+            // the filter. The 'previous' early return below used to skip
+            // this, leaking a listener + the detached list per open/close.
+            if (!list.isConnected) { unsub(); return; }
             if (state.filter === 'previous' || pending) return;
             pending = setTimeout(function() {
                 pending = null;
