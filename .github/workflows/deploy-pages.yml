@@ -33,6 +33,9 @@ jobs:
           cache: 'npm'
 
       - name: Install dependencies and build app/
+        env:
+          # Repo variable; unset = 'stable'. The beta repo sets VIDAA_CHANNEL=beta.
+          VIDAA_CHANNEL: ${{ vars.VIDAA_CHANNEL || 'stable' }}
         run: |
           npm ci --no-fund --no-audit
           npm run build

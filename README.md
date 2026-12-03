@@ -1,31 +1,24 @@
 <p align="center">
-  <img src="docs/brand/hero.png" alt="Stremio for Hisense and VIDAA TVs" width="800">
+  <img src="docs/brand/hero.png" width="100%" alt="Stremio for Hisense and VIDAA TVs. 4K Dolby Vision. Open noobygains.github.io/stremio-vidaa-tv in the TV browser.">
 </p>
 
 <p align="center">
-  <strong>Turn a Hisense laser projector (PX3-Pro, C2, M2 Pro, PX1-Pro) or any VIDAA smart TV into a full 4K Dolby Vision and HDR Stremio home theater in 30 seconds.</strong>
+  <b>The full Stremio TV app for Hisense laser projectors and VIDAA smart TVs</b>, with 4K Dolby Vision and HDR.<br>
+  Community build · no Developer Mode · no PC needed · ready in 30 seconds
 </p>
 
 <p align="center">
-  <a href="https://noobygains.github.io/stremio-vidaa-tv/"><img src="https://img.shields.io/website?style=flat-square&label=Live%20Web%20App&logo=github&up_message=online&down_message=offline&url=https%3A%2F%2Fnoobygains.github.io%2Fstremio-vidaa-tv%2F" alt="Live Web App" /></a>
-  <img src="https://img.shields.io/badge/Theater-v1.10.0-7b5bf5?style=flat-square" alt="Theater 1.10.0" />
-  <img src="https://img.shields.io/badge/Core%20WASM-0.69.2%20(legacy%200.57.0)-00b4d8?style=flat-square" alt="Core Web 0.69.2, legacy 0.57.0" />
-  <img src="https://img.shields.io/badge/Patch%20Build-v10-f59e0b?style=flat-square" alt="Build v10" />
-  <img src="https://img.shields.io/badge/Platform-VIDAA%20OS%20(Hisense%20%2F%20Toshiba)-22c55e?style=flat-square" alt="Platform VIDAA OS" />
-  <a href="https://github.com/NoobyGains/stremio-vidaa-tv/stargazers"><img src="https://img.shields.io/github/stars/NoobyGains/stremio-vidaa-tv?style=flat-square&color=eab308" alt="GitHub Stars" /></a>
+  <a href="https://noobygains.github.io/stremio-vidaa-tv/"><b>Open the app</b></a> ·
+  <a href="#30-second-quick-start">Quick start</a> ·
+  <a href="#release-channels">Stable and beta</a> ·
+  <a href="#4-ways-to-install">Install</a> ·
+  <a href="#what-this-build-solves">Features</a> ·
+  <a href="#what-plays">What plays</a> ·
+  <a href="#remote-control-cheatsheet">Remote keys</a> ·
+  <a href="#troubleshooting">Troubleshooting</a>
 </p>
 
-<p align="center">
-  <a href="#-30-second-quick-start">Quick start</a> •
-  <a href="#-official-store-app-vs-this-build">Why switch</a> •
-  <a href="#-4-ways-to-install">Install</a> •
-  <a href="#-what-this-build-solves">Features</a> •
-  <a href="#-4k-codec--dolby-vision-matrix">4K and Dolby Vision</a> •
-  <a href="#-remote-control-cheatsheet">Remote keys</a> •
-  <a href="#-troubleshooting">Troubleshooting</a>
-</p>
-
-## ⚡ 30-Second Quick Start
+## 30-Second Quick Start
 
 You don't need a PC, USB stick, or Developer Mode to start watching right now:
 
@@ -39,13 +32,36 @@ You don't need a PC, USB stick, or Developer Mode to start watching right now:
 > [!TIP]
 > **Using a local Stremio Streaming Server?** Open `https://noobygains.github.io/stremio-vidaa-tv/?server=http://192.168.1.50:11470` (with your server's LAN IP) once — or use **Settings ▸ Server ▸ Edit URL ▸ Auto-Detect** to find it automatically on your Wi-Fi.
 
----
 
-## 🔥 Official Store App vs. This Build
+## What Is Live
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/status-dark.svg">
+  <img src="docs/readme/status-light.svg" width="100%" alt="Live build: the latest core engine, a fallback core for older TVs, the VIDAA patch layer and Theater 1.10.0">
+</picture>
+
+One address serves every TV. Each TV checks what its browser can run when the app starts: current TVs get the latest Stremio core, and older ones (Chromium below 96, such as VIDAA U6) automatically get the newest core they can load. Details: [docs/SYNC.md](docs/SYNC.md#two-engines).
+
+## Release Channels
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/channels-dark.svg">
+  <img src="docs/readme/channels-light.svg" width="100%" alt="Release channels: stable at noobygains.github.io/stremio-vidaa-tv, beta at noobygains.github.io/stremio-vidaa-tv-beta">
+</picture>
+
+| Channel | Address | Who it is for |
+| :--- | :--- | :--- |
+| **Stable** | [`noobygains.github.io/stremio-vidaa-tv`](https://noobygains.github.io/stremio-vidaa-tv/) | Everyone. This is the one to bookmark. |
+| **Beta** | [`noobygains.github.io/stremio-vidaa-tv-beta`](https://noobygains.github.io/stremio-vidaa-tv-beta/) | Testers. New core versions and fixes land here first ([beta repo](https://github.com/NoobyGains/stremio-vidaa-tv-beta)). |
+
+> [!WARNING]
+> **Use one channel per TV.** Both addresses share the same saved data on a TV. If beta moves to a newer core, it can upgrade that data to a format the stable build cannot read until stable catches up; clearing the app's data in the TV browser resets it. Found a problem on beta? [Open an issue](https://github.com/NoobyGains/stremio-vidaa-tv/issues/new) and say which channel you were on (the Debug Blob shows it).
+
+## Official Store App vs. This Build
 
 If you own a **Hisense Laser Projector** (`PX3-Pro`, `PX1-Pro`, `PX1HE`, `M2 Pro`, `Smart Mini C2`, `C2 Pro`, `C2 Ultra`) or **VIDAA Smart TV**, you already know the problem: the official *Stremio Lite* app in the VIDAA store is crippled, buffers after 30 seconds, and blocks community addons — while standard TV sideload guides silently fail on projector firmware.
 
-This project takes Stremio's latest **Theater `1.10.0`** TV interface and **`@stremio/stremio-core-web@0.69.2`** Rust/WASM engine, and pairs them with a purpose-built **52-module VIDAA patch layer** engineered specifically for Hisense projectors and TVs. Older TVs whose browser cannot run that engine (Chromium below 96, e.g. VIDAA U6 on Chromium 88, [issue #37](https://github.com/NoobyGains/stremio-vidaa-tv/issues/37)) are detected automatically and get the newest engine they can run, **`0.57.0`** (see [docs/SYNC.md](docs/SYNC.md#two-engines)):
+This project takes Stremio's latest **Theater `1.10.0`** TV interface and **`@stremio/stremio-core-web@0.69.2`** Rust/WASM engine, and pairs them with a purpose-built **55-module VIDAA patch layer** engineered specifically for Hisense projectors and TVs. Older TVs whose browser cannot run that engine (Chromium below 96, e.g. VIDAA U6 on Chromium 88, [issue #37](https://github.com/NoobyGains/stremio-vidaa-tv/issues/37)) are detected automatically and get the newest engine they can run, **`0.57.0`** (see [docs/SYNC.md](docs/SYNC.md#two-engines)):
 
 | Capability | Official VIDAA Store (*Stremio Lite*) | ✨ **Stremio for Projectors &amp; VIDAA (This Build)** |
 | :--- | :---: | :--- |
@@ -60,9 +76,8 @@ This project takes Stremio's latest **Theater `1.10.0`** TV interface and **`@st
 | **50 Interface Languages** | ❌ Stuck on English (`1.10.0` bug) | ✅ **All 50 languages switch live** + opt-in **System Font** spacing fix |
 | **Projector Launcher Install (`PX3-Pro`, `C2`, `M2`)** | ❌ Silently drops `Hisense_installApp` | ✅ **Direct `websdk/Appinfo.json` registry installer** + **Sidee** + **PWA** |
 
----
 
-## 🎯 4 Ways to Install
+## 4 Ways to Install
 
 Choose the installation method that fits your setup — all four run the exact same app and patch layer:
 
@@ -114,13 +129,14 @@ docker run -d -p 8000:8000 stremio-vidaa
 ```
 Then open `http://<your-server-ip>:8000` on your TV.
 
----
 
-## ✨ What This Build Solves
+## What This Build Solves
 
-Every customization lives in **Settings ▸ Vidaa TV** and can be toggled individually.
+Every customization lives in **Settings ▸ Vidaa TV** and can be toggled individually. Open a group to see what it does.
 
-### 🎬 Playback, 4K Recovery &amp; Stream Intelligence
+<details>
+<summary><b>Playback, 4K recovery and stream intelligence</b></summary>
+
 | Feature | How It Works |
 | :--- | :--- |
 | **Stall Recovery Coordinator** | Detects playback stalls, automatically micro-seeks to unstick the hardware buffer, and surfaces an honest action card (switch source, hand off to native player, or transcode) when a remux exceeds browser throughput. |
@@ -130,7 +146,11 @@ Every customization lives in **Settings ▸ Vidaa TV** and can be toggled indivi
 | **Auto-Play Best Stream** | Opt-in toggle that scores available streams by resolution, debrid cache status (`[RD+]`, `[AD+]`, `[PM+]`), codec, file size sweet-spot, and seed count, launching the winner automatically. |
 | **Playback Memory &amp; Next-Episode Prefetch** | Remembers your playback speed and volume across sessions (only from real user changes) and warms the server cache for the next episode while you watch. |
 
-### 🌐 Streaming Server &amp; Networking
+</details>
+
+<details>
+<summary><b>Streaming server and networking</b></summary>
+
 | Feature | How It Works |
 | :--- | :--- |
 | **Manual LAN Auto-Detect** | Inside *Settings ▸ Server ▸ Edit URL*, press **Auto-Detect** to sweep your local `/24` subnet for a running Stremio Server (`:11470`) with 32-way parallel probes. Strictly manual — never scans in the background. |
@@ -138,7 +158,11 @@ Every customization lives in **Settings ▸ Vidaa TV** and can be toggled indivi
 | **False-"Offline" Self-Healing** | Stremio's core checks the server once on boot and sticks on *"Offline"* if it times out. Our health monitor probes `/settings` + `/heartbeat` and triggers a rate-limited `StreamingServer/Reload` as soon as the server responds. |
 | **Force Transcode (`Blue` key)** | Re-loads the current stream through your configured Stremio Server as H.264 with a single button press. |
 
-### 🔊 Subtitles, Audio &amp; Display
+</details>
+
+<details>
+<summary><b>Subtitles, audio and display</b></summary>
+
 | Feature | How It Works |
 | :--- | :--- |
 | **Embedded Subtitle Delay (`[` / `]`)** | Shifts subtitles muxed *inside* MKV/MP4 containers in ±25 ms steps — filling a gap the official app doesn't cover. |
@@ -147,18 +171,31 @@ Every customization lives in **Settings ▸ Vidaa TV** and can be toggled indivi
 | **720p Viewport Zoom Correction** | Automatically corrects clipped 1080p UI layouts on VIDAA projectors/TVs that report a 720p WebView viewport (`Auto`, `UI Only`, `UI + Player`, `Off`). |
 | **50 Interface Languages + Opt-In System Font** | Fixes Theater `1.10.0`'s non-reactive `interfaceLanguage` getter so all 50 languages load immediately, and provides an opt-in **System Font (Fix Text Spacing)** toggle for firmware (`P0218`) with broken webfont kerning. |
 
-### 🛡️ TV OS Hygiene, Backup &amp; Diagnostics
+</details>
+
+<details>
+<summary><b>TV hygiene, backup and diagnostics</b></summary>
+
 | Feature | How It Works |
 | :--- | :--- |
 | **Settings Backup URL (`?cfg=`)** | **Copy Settings Backup URL** in *Settings ▸ Vidaa TV* exports all your `stremio_*` tweaks and server URL into a bookmarkable `?cfg=<base64>` link that auto-restores after a TV cache clear. |
 | **Unified Diagnostics Panel (`Green` + `Red`)** | Multi-tab modal (Device, Playback, Debug Blob, Stream Stats, Torrents) with a **Copy GitHub Issue URL** button that generates a pre-filled bug report link. |
 | **Real `Hisense_Exit` &amp; Crash Guards** | Wires Exit to `Hisense_Exit()` (upstream's `window.close()` is a no-op on VIDAA), suppresses the VIDAA `F`-key fullscreen crash, and runs a UI freeze watchdog + memory pressure monitor. |
 
----
+</details>
 
-## 🎬 4K Codec &amp; Dolby Vision Matrix
 
-Verified via live hardware scanning and real-world 4K playback on Hisense Laser Projector hardware (`PX1HE` / `100L5H`, MediaTek `MT9900`, VIDAA `U06.29`):
+## What Plays
+
+Measured by live hardware scanning and real 4K playback on a Hisense laser projector (`PX1HE` / `100L5H`, MediaTek `MT9900`, VIDAA `U06.29`).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/formats-dark.svg">
+  <img src="docs/readme/formats-light.svg" width="100%" alt="Formats: H.264, HEVC, Dolby Vision and Atmos in MKV, VP9 and common audio play natively; AV1 needs a streaming server; Dolby Vision in MP4 and 8K do not play">
+</picture>
+
+<details>
+<summary><b>The same list as a table, with notes</b></summary>
 
 | Format / Container | Direct Browser Playback | Notes &amp; Recommendations |
 | :--- | :---: | :--- |
@@ -172,9 +209,9 @@ Verified via live hardware scanning and real-world 4K playback on Hisense Laser 
 | **Above 4K (`4320p` / `8K`)** | ❌ **Exceeds Hardware** | Exceeds hardware decoder ceiling |
 | **AAC, AC-3, E-AC-3 (Atmos), Opus, FLAC** | ✅ **Plays Natively** | All standard cinema audio codecs supported |
 
----
+</details>
 
-## 🎮 Remote Control Cheatsheet
+## Remote Control Cheatsheet
 
 | Remote Button | Action |
 | :--- | :--- |
@@ -188,11 +225,13 @@ Verified via live hardware scanning and real-world 4K playback on Hisense Laser 
 | **`Shift + [`** / **`Shift + ]`** | Adjust **Audio Delay** − / + (±25 ms steps, 0–500 ms) |
 | **Ch+ / Ch−** | Skip forward / backward **60 seconds** |
 
----
 
-## 🛠️ Repository Architecture &amp; Source Tree
+## For Developers
 
-The repository is cleanly organized so upstream Stremio binaries, our modular ES5 patch layer, the deconstructed readable `src/` tree, and the compiled `app/` deployment never mix:
+Upstream Stremio files, the ES5 patch layer, the readable `src/` tree and the built `app/` are kept apart. How to update the core or Theater: [docs/SYNC.md](docs/SYNC.md).
+
+<details>
+<summary><b>Source tree</b></summary>
 
 ```text
 stremio-vidaa-tv/
@@ -202,52 +241,52 @@ stremio-vidaa-tv/
 │   ├── video/               #   • Stremio Video (72 modules: VidaaVideo, HTMLVideo, HLS, etc.)
 │   └── core/                #   • @stremio/stremio-core-web 0.69.2 worker & WASM bridge (modern engine)
 ├── patches/                 # VIDAA patch layer (our source of truth):
-│   ├── head/kernel/         #   • 10 shared kernel modules (runtime, core seam, keys, DOM, UI, etc.)
+│   ├── head/kernel/         #   • 13 shared kernel modules (runtime, core seam, keys, DOM, UI, etc.)
 │   ├── head/<domain>/       #   • 42 feature patches (player, audio, subtitles, settings, etc.)
-│   ├── chunk-edits/         #   • 17 surgical JSON find/replace edits applied at build time
+│   ├── chunk-edits/         #   • Surgical JSON find/replace edits applied at build time
 │   ├── index.template.html  #   • Explicit patch execution manifest
 │   └── sw.template.js       #   • Offline Service Worker + WebTorrent streaming server template
 ├── upstream/                # Pristine, SHA-256 hash-locked upstream Stremio artifacts (UPSTREAM.lock.json)
 ├── installer/               # Zero-dependency Python DNS + HTTPS + Appinfo.json registry installer
 ├── scripts/                 # Build (build.mjs), deconstruct (deconstruct-theater.mjs), and sync scripts
-├── tests/                   # 227-test Playwright E2E & unit verification suite
+├── tests/                   # Playwright end-to-end and unit test suite
 └── docs/                    # Deep-dive UPSTREAM_ANALYSIS.md and SYNC.md runbooks
 ```
 
-### Build &amp; Development Commands
+</details>
+
+### Build and development commands
 ```bash
 npm ci                         # Install build & test dependencies (esbuild + Playwright)
 npm run build                  # Assemble app/ from upstream/ + patches/ (verifies SHA-256 locks)
 npm run deconstruct            # Format built Theater/Video bundles into readable multi-line src/ modules
 npm run build:src              # Compile directly from edited src/ modules into app/
-npx playwright test            # Run the full automated Playwright test suite
+npx playwright test --workers=2   # Run the full automated Playwright test suite
+node scripts/brand/make_readme_cards.mjs   # Regenerate the README cards after a version change
 ```
 
----
 
-## ⚖️ Honest Hardware Limitations
+## Honest Hardware Limitations
 
 We never ship placebo toggles or unverified claims:
 - **Server-side audio track selection doesn't exist in Stremio's server API:** Verified against upstream `withStreamingServer.js` — when transcoding, the server does not accept an audio-track parameter. To switch audio tracks on incompatible containers, press **Yellow** to hand off to the native player.
 - **Native handoff depends on firmware:** Some VIDAA firmware revisions ignore `omi_platform.sendPlatformMessage` play requests. Our handoff verifies whether the browser actually backgrounded within 2.5 seconds and tells you honestly if the TV ignored it.
 - **Browser WebTorrent (`Settings ▸ Torrent Streaming`, off by default) only reaches WebRTC peers:** Because browsers cannot speak UDP/TCP BitTorrent, direct torrent streaming without Real-Debrid or a local Stremio Server only works on web-seeded torrents. Use **Real-Debrid** or a **Stremio Server** for normal torrents.
 
----
 
-## ❓ Troubleshooting
+## Troubleshooting
 
 | Symptom | Fix |
 | :--- | :--- |
-| **No launcher icon appears after running the installer** | Most Hisense projectors (`PX3-Pro`, `C2`, `M2 Pro`) block third-party launcher tiles in firmware even after `websdk/Appinfo.json` or `Hisense_installApp` succeeds. Use **[Method 1 (Browser Bookmark)](#-30-second-quick-start)** or **[Method 2 (Sidee)](#method-2-sidee--permanent-launcher-tile-no-dns-change)**. |
+| **No launcher icon appears after running the installer** | Most Hisense projectors (`PX3-Pro`, `C2`, `M2 Pro`) block third-party launcher tiles in firmware even after `websdk/Appinfo.json` or `Hisense_installApp` succeeds. Use **[Method 1 (Browser Bookmark)](#30-second-quick-start)** or **[Method 2 (Sidee)](#method-2-sidee--permanent-launcher-tile-no-dns-change)**. |
 | **Projector remote has no number keys for `1234` Developer Mode** | You **do not need Developer Mode** for Method 1 (Bookmark) or Method 2 (Sidee). If you still want it: use the **RemoteNow** phone app's virtual numpad on *Settings ▸ System ▸ About*, or plug in a USB keyboard and type `1234`. |
 | **Black screen with audio on a 4K Dolby Vision stream** | You selected an **MP4** Dolby Vision stream. Back out and pick an **MKV** stream (or turn on **Stream Compatibility Badges** in *Settings ▸ Vidaa TV* to flag `MP4-DV` streams automatically). |
 | **"Server Offline" shown in Settings even though server is running** | On `https://noobygains.github.io`, some TV browsers block plain `http://192.168.x.y:11470` checks (Mixed Content) even while video playback works. Press **Green** to check live health, or use the `https://<ip>.519b6502d940.stremio.net:12470` HTTPS endpoint shown in the toast. |
 | **Words run together / missing spaces between words** | Certain VIDAA firmware revisions (`P0218`) misrender the custom `PlusJakartaSans` webfont metrics. Enable **Settings ▸ Vidaa TV ▸ System Font (Fix Text Spacing)** (or open `?sysfont=1`). |
 | **TV Browser shows a mouse pointer instead of D-pad focus** | The VIDAA Internet Browser app uses cursor navigation by default; install as a launcher tile via **Sidee (Method 2)** or **One-Click Installer (Method 3)** to run inside VIDAA's native App WebView with pure D-pad navigation. |
 
----
 
-## 🤝 Credits &amp; License
+## Credits and License
 
 - **[Stremio](https://github.com/Stremio)** — Official Stremio Theater UI &amp; `stremio-core-web` engine
 - **[weinzii/vidaa-edge](https://github.com/weinzii/vidaa-edge)** — VIDAA OS API reverse-engineering &amp; `websdk/Appinfo.json` registry technique

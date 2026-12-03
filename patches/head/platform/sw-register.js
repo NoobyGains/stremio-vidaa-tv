@@ -1,4 +1,6 @@
     window.__BUILD_COMMIT__ = 'b5e0f7d';
+    // Release channel ('stable' or e.g. 'beta'); stamped by scripts/build.mjs from VIDAA_CHANNEL.
+    window.__BUILD_CHANNEL__ = 'stable';
     // Register service worker with auto-update.
     // Hygiene since P1.13: registration failures are LOGGED (the old empty
     // catch left a silently absent cache/update path — nothing to diagnose),

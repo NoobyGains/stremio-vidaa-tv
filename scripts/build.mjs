@@ -73,6 +73,13 @@ function git(args) {
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 const VERSION = String(pkg.siteVersion || die('package.json missing "siteVersion"'));
 const COMMIT = (git(['rev-parse', '--short', 'HEAD']) || 'nogit').trim();
+// Release channel. 'stable' is the main site; any other value (e.g. 'beta', set by
+// the VIDAA_CHANNEL repo variable in the deploy workflow) gets its own service-worker
+// cache names, because every github.io project site of one account shares ONE origin
+// and so one Cache Storage.
+const CHANNEL = (process.env.VIDAA_CHANNEL || 'stable').trim().toLowerCase();
+if (!/^[a-z0-9]{1,16}$/.test(CHANNEL)) die(`VIDAA_CHANNEL must be 1-16 letters/digits, got "${CHANNEL}"`);
+const CACHE_PREFIX = CHANNEL === 'stable' ? 'stremio-vidaa-v' : `stremio-vidaa-${CHANNEL}-v`;
 
 // ---------- 1. Lock: verify (or record) upstream integrity ----------
 const LOCK_PATH = join(root, 'UPSTREAM.lock.json');
@@ -339,6 +346,9 @@ const stampRe = /(__BUILD_COMMIT__\s*=\s*)(['"])[a-f0-9]+\2/;
 if (!stampRe.test(html)) die('__BUILD_COMMIT__ stamp not found — platform/sw-register.js no longer matches the build stamp pattern');
 html = html.replace(stampRe, (_m, head, q) => `${head}${q}${COMMIT}${q}`);
 if (!(new RegExp(`__BUILD_COMMIT__\\s*=\\s*['"]${COMMIT}['"]`)).test(html)) die('__BUILD_COMMIT__ stamp failed to land in index.html');
+const channelRe = /(__BUILD_CHANNEL__\s*=\s*)(['"])[a-z0-9]+\2/;
+if (!channelRe.test(html)) die('__BUILD_CHANNEL__ stamp not found in index.html (platform/sw-register.js)');
+html = html.replace(channelRe, (_m, head, q) => `${head}${q}${CHANNEL}${q}`);
 writeFileSync(join(APP, 'index.html'), html);
 
 // ---------- 5. sw.js ----------
@@ -350,12 +360,13 @@ const engineFiles = new Set([...MODERN_ENGINE_FILES, ...LEGACY_ENGINE_FILES]);
 const assets = ['./', ...collectFiles(APP, APP).map(f => f.rel).filter(r => !engineFiles.has(r)).map(r => `./${r}`).sort()];
 const swMarker = '/*{{WASM_DETECT}}*/';
 if (sw.split(swMarker).length !== 2) die('sw.template.js must contain the WASM_DETECT marker exactly once');
-sw = sw.replace('{{CACHE_NAME}}', `stremio-vidaa-v${VERSION}-${COMMIT}`)
+sw = sw.replace('{{CACHE_NAME}}', `${CACHE_PREFIX}${VERSION}-${COMMIT}`)
+       .replace('{{CACHE_PREFIX}}', CACHE_PREFIX)
        .replace('{{ASSETS}}', JSON.stringify(assets, null, 2))
        .replace('{{MODERN_ENGINE_ASSETS}}', JSON.stringify(MODERN_ENGINE_FILES.map(r => `./${r}`).sort()))
        .replace('{{LEGACY_ENGINE_ASSETS}}', JSON.stringify(LEGACY_ENGINE_FILES.map(r => `./${r}`).sort()))
        .replace(swMarker, () => DETECT_SRC.replace(/\n$/, ''));
-if (/\{\{(CACHE_NAME|ASSETS|MODERN_ENGINE_ASSETS|LEGACY_ENGINE_ASSETS|WASM_DETECT)\}\}/.test(sw)) die('unresolved placeholder in sw.template.js');
+if (/\{\{(CACHE_NAME|CACHE_PREFIX|ASSETS|MODERN_ENGINE_ASSETS|LEGACY_ENGINE_ASSETS|WASM_DETECT)\}\}/.test(sw)) die('unresolved placeholder in sw.template.js');
 // Deliberately NOT minified: sw.js is ~10 KB served once and cached by the
 // browser, and tests/webtorrent.spec.js pins its assembled structure
 // byte-level (the documented source exception) — the win isn't worth the churn.
@@ -402,6 +413,6 @@ if (compareRef) {
   diffs.forEach(d => console.log('  ' + d));
 }
 
-console.log(`build: app/ assembled (v${VERSION}, commit ${COMMIT}, core-web ${coreVersion}, legacy core-web ${legacyVersion} in core-legacy/)`);
+console.log(`build: app/ assembled (v${VERSION}, channel ${CHANNEL}, commit ${COMMIT}, core-web ${coreVersion}, legacy core-web ${legacyVersion} in core-legacy/)`);
 if (minifyPatches) console.log(`build: patch layer minified — ${minifyStats.files} files, ${minifyStats.raw} → ${minifyStats.min} bytes (${Math.round((1 - minifyStats.min / minifyStats.raw) * 100)}% cut)`);
 else console.log("build: patch minification DISABLED (--no-minify)");
