@@ -109,6 +109,42 @@ test.describe('codex-1 · WebTorrent async get()', () => {
   });
 });
 
+// ── codex-6 · core-state fallback reads selected.stream ──────────────────
+test.describe('codex-6 · info-hash fallback', () => {
+  test('an info-hash-only selection starts WebTorrent through the core-state fallback', async ({ page }) => {
+    await page.route((u) => u.port === '11470', (route) => route.abort()); // no local streaming server
+    await bootApp(page, {
+      core: 'mock',
+      url: PLAYER_URL,
+      localStorage: { stremio_webtorrent_enabled: 'true' },
+      init: [[fakeWebTorrent, { asyncGet: false }]],
+      mockCore: {
+        player: { selected: { stream: { infoHash: HASH, fileIdx: 0 } } },
+        streaming_server: { baseUrl: null, settings: { type: 'Err', content: 'offline' } },
+      },
+    });
+    await page.evaluate(insertVideo, null);
+    await expect.poll(() => addCalls(page), { timeout: 15000 })
+      .toEqual(['add magnet:?xt=urn:btih:' + HASH + '&so=0']);
+  });
+
+  test('server-backed playback is left alone (no WebTorrent, no fullscreen overlay)', async ({ page }) => {
+    await bootApp(page, {
+      core: 'mock',
+      url: PLAYER_URL,
+      init: [[fakeWebTorrent, { asyncGet: false }]],
+      mockCore: {
+        player: { selected: { stream: { infoHash: HASH, fileIdx: 0 } } },
+        streaming_server: { baseUrl: 'http://127.0.0.1:11470/', settings: { type: 'Ready', content: {} } },
+      },
+    });
+    await page.evaluate(insertVideo, null);
+    await page.waitForTimeout(3500); // > 3 ticks of the 1 s fallback poll
+    expect(await addCalls(page)).toEqual([]);
+    expect(await page.locator('#webtorrent-disabled-msg').count()).toBe(0);
+  });
+});
+
 // ── codex-2 · installer status is text, never HTML ───────────────────────
 test.describe('codex-2 · installer status sink', () => {
   test('Verify shows the registry URL as text and runs no markup', async ({ page }) => {
