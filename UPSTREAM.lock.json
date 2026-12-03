@@ -28,12 +28,12 @@
       }
     },
     "core-web": {
-      "version": "0.69.1",
-      "origin": "@stremio/stremio-core-web@0.69.1 (https://www.npmjs.com/package/@stremio/stremio-core-web, MIT). v5-worker.js is the package worker.js bundled self-contained by scripts/sync-core.mjs (esbuild, wasm required as relative URL 'stremio_core_web_bg.wasm').",
-      "dir": "upstream/core-web/0.69.1",
+      "version": "0.69.2",
+      "origin": "@stremio/stremio-core-web@0.69.2 (https://www.npmjs.com/package/@stremio/stremio-core-web, MIT). v5-worker.js is the package worker.js bundled self-contained by scripts/sync-core.mjs (esbuild, wasm required as relative URL 'stremio_core_web_bg.wasm').",
+      "dir": "upstream/core-web/0.69.2",
       "files": {
-        "core-web/0.69.1/stremio_core_web_bg.wasm": "sha256:820c131c599d89313754d3e920d9f4ee5de311e03cf890e53a4ee634e1df8f63",
-        "core-web/0.69.1/v5-worker.js": "sha256:6aa3845a93ef620bb8458eb844405417e6fe610359494e48adea7d6eaf8e22bd"
+        "core-web/0.69.2/stremio_core_web_bg.wasm": "sha256:0ef4df9b639a31e94d423519a642a32103bdae96f6fd79dc4eae70bab21cbf5f",
+        "core-web/0.69.2/v5-worker.js": "sha256:0d9b479c9579cb6e30885d1aefd745eb1183f2b431b634cecaad1940f130817f"
       },
       "wasmFeatures": [
         "bulk-memory",

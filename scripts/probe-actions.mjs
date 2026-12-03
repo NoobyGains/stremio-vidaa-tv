@@ -153,7 +153,7 @@ const engine = await page.evaluate(() => window.__VIDAA_CORE_ENGINE__ || null);
 // shipped: true (the built app sends exactly this), 'modern'/'legacy' (sent
 // only on that engine), or false (reference shape the build no longer sends:
 // e.g. Theater's pristine bare PullUserFromAPI, replaced by the PR #40 chunk
-// edit with args {} — which BOTH engines, 0.57.0 and 0.69.1, require),
+// edit with args {} — which BOTH engines, 0.57.0 and 0.69.x, require),
 // known: a pre-existing bug, reported but not counted in the exit code (so
 // the probe gates NEW breakage), and build(env) -> action, evaluated IN THE PAGE so `args: undefined`
 // survives exactly as Theater's dispatchAction(name) produces it.
@@ -214,7 +214,7 @@ const CASES = `[
   { id: 'meta_details.Rate(null)', field: 'meta_details', src: 'theater', shipped: true,
     build: () => ({ action: 'MetaDetails', args: { action: 'Rate', args: null } }) },
   { id: 'patch.mark-season-watched.MarkVideoAsWatched', field: 'meta_details', src: 'patch', shipped: true,
-    known: 'pre-existing on every engine (0.57.0, 0.65.1, 0.69.1): core wants the tuple [Video, bool], like Theater sends; the patch also reads meta_details.metaItem.ready.videos, which does not exist (core: metaItem.content.content.videos)',
+    known: 'pre-existing on every engine (0.57.0, 0.65.1, 0.69.1, 0.69.2): core wants the tuple [Video, bool], like Theater sends; the patch also reads meta_details.metaItem.ready.videos, which does not exist (core: metaItem.content.content.videos)',
     build: () => ({ action: 'MetaDetails', args: { action: 'MarkVideoAsWatched', args: { id: 'prbs1:1:2', isWatched: true } } }) },
   { id: 'patch.native-player.Ctx.MarkAsWatched', field: 'ctx', src: 'patch', shipped: true,
     known: 'pre-existing on every engine: Ctx has no MarkAsWatched variant (MetaDetails MarkAsWatched(bool) / Player MarkVideoAsWatched([Video, bool]) exist); the patch also reads player.metaItem.id and player.video, which do not exist (core: player.metaItem.content.id, player.selected)',
