@@ -1,11 +1,16 @@
 {
   "chunk": "search.chunk.js",
-  "description": "Surgical edits to the pristine Theater 1.10.0 search.chunk.js. Fork mod ported from the 1.9.2 baseline during the 2026-10 re-baseline (previously baked into upstream/theater-1.9.2/search.chunk.js).",
+  "description": "Surgical edits to the pristine Theater 1.10.0 search.chunk.js. The 1.9.2-era 100 ms input poll (which applied every typed character as the query at once — issue #38) is gone: the shared TextField's keyboard-fix owner (patches/head/platform/keyboard-fix.js) now delivers the value.",
   "ops": [
     {
-      "note": "Search input mirror: poll the (possibly virtual) keyboard's value changes into the app's query setter P() — the VIDAA keyboard sets input.value without firing the events the app listens to. Cleared on unmount via the same lifecycle the app uses (a.Ki).",
-      "find": "e&&(v.load(e),v.loadCatalogs(0))})),(0,a.Ki)((()=>{v.unload()}))",
-      "replace": "e&&(v.load(e),v.loadCatalogs(0))})),function(){var _pv=\"\",_pi=setInterval(function(){try{var el=document.querySelector('input[type=\"text\"]')||document.querySelector('input[placeholder]')||document.querySelector('input');if(!el)return;var cv=el.value||\"\";if(cv!==_pv){_pv=cv;if(cv.length>0){P(cv)}else if(_pv===\"\"){P(\"\")}}}catch(e){}},100);(0,a.Ki)((function(){clearInterval(_pi)}))}(),(0,a.Ki)((()=>{v.unload()}))"
+      "note": "Query setter: honour the TextField owner's `replace` hint so one typing session on the TV keyboard keeps ONE history entry (the 2nd+ apply in a focus session replaces it) instead of one per pause. Explicit submits of a new session still push, as upstream.",
+      "find": "P=e=>{g({query:e})}",
+      "replace": "P=(e,n)=>{g({query:e},!!n)}"
+    },
+    {
+      "note": "Focus guard (issue #38): result rows must not auto-focus while the search field holds text the user is typing — that blurred the <input> and closed the TV keyboard after one character. window.__vidaaKeepTypingFocus (keyboard-fix.js) is true only while the focused field has user-typed text; returning to search with a query (field merely auto-focused) still lands on the results as upstream.",
+      "find": "get autoFocus(){return p()===n}",
+      "replace": "get autoFocus(){return p()===n&&!(window.__vidaaKeepTypingFocus&&window.__vidaaKeepTypingFocus())}"
     }
   ],
   "fixTrailingNewline": "ensure"
