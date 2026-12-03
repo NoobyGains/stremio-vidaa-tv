@@ -145,6 +145,33 @@ test.describe('codex-6 · info-hash fallback', () => {
   });
 });
 
+// ── codex-17 · cleanup runs under Quiet Player Mode ──────────────────────
+test.describe('codex-17 · torrent cleanup in Quiet Mode', () => {
+  test('leaving the player destroys the client and the same magnet can play again', async ({ page }) => {
+    await bootApp(page, {
+      core: 'mock',
+      url: PLAYER_URL,
+      localStorage: { stremio_webtorrent_enabled: 'true', stremio_quiet_player: 'true' },
+      init: [[fakeWebTorrent, { asyncGet: false }]],
+    });
+    expect(await page.evaluate(() => window.__QUIET_PLAYER_ACTIVE__)).toBe(true);
+    await page.evaluate(insertVideo, MAGNET);
+    await expect.poll(async () => (await addCalls(page)).length, { timeout: 15000 }).toBe(1);
+    // The cleanup poll samples the route once a second; stay on the player
+    // for a full tick (a real playback visit is far longer). Before the fix
+    // Quiet Mode skipped EVERY player-route tick, however long the visit.
+    await page.waitForTimeout(1200);
+
+    await page.evaluate(() => { window.location.hash = '#/'; });
+    await expect.poll(() => page.evaluate(() => window.location.hash + ' client=' + window.__webtorrentClient), { timeout: 5000 })
+      .toBe('#/ client=null');
+
+    await page.evaluate((h) => { window.location.hash = h; }, PLAYER_HASH);
+    await page.evaluate(insertVideo, MAGNET);
+    await expect.poll(async () => (await addCalls(page)).length, { timeout: 10000 }).toBe(2);
+  });
+});
+
 // ── codex-2 · installer status is text, never HTML ───────────────────────
 test.describe('codex-2 · installer status sink', () => {
   test('Verify shows the registry URL as text and runs no markup', async ({ page }) => {

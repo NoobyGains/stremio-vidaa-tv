@@ -542,7 +542,11 @@
 
     // ─── Cleanup on Navigation Away from Player ───────────────────
     // Route-transition bookkeeping through the scheduler (was a raw
-    // setInterval) — cleanup is background work, so quiet:true is fine.
+    // setInterval). quiet:false is REQUIRED: Quiet Player Mode silences
+    // quiet-gated ticks for the whole player visit, so this poll never saw
+    // wasInPlayer=true — leaving the player skipped destroyClient() (the
+    // torrent kept downloading) and kept lastInterceptedHash latched, so
+    // replaying the same magnet was ignored. The tick is one hash read.
     var wasInPlayer = false;
     RT.poll(function() {
         var hash = window.location.hash || '';
@@ -553,7 +557,7 @@
             lastInterceptedHash = '';
         }
         wasInPlayer = inPlayer;
-    }, 1000, { quiet: true });
+    }, 1000, { quiet: false });
 
     // ─── Info / Red Button Shows Overlay ──────────────────────────
     // Some Hisense projector remotes (55Q6QV, M2 Pro, PX3-Pro, C2) have no
