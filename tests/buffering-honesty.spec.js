@@ -183,7 +183,11 @@ test.describe('H2 — single consolidated launcher', () => {
 // ==========================================================================
 test.describe('H3 — no fake-progress corruption', () => {
   function h3Core(metaId) {
-    return { player: { metaItem: { id: metaId }, video: { id: metaId + ':1:1' } } };
+    // Raw core shape: metaItem is a Loadable, the playing video is in selected.
+    return { player: {
+      metaItem: { type: 'Ready', content: { id: metaId, videos: [{ id: metaId + ':1:1', released: '2020-01-01T00:00:00.000Z' }] } },
+      selected: { streamRequest: { path: { resource: 'stream', type: 'series', id: metaId + ':1:1' } } },
+    } };
   }
 
   test('does NOT dispatch any SetProp currentTime (fake 90% progress removed)', async ({ page }) => {
@@ -231,7 +235,7 @@ test.describe('H3 — no fake-progress corruption', () => {
     });
     const dispatches = await parsedDispatches(page);
     const markWatched = dispatches.find((d) =>
-      d.action && d.args && d.args.action === 'MarkAsWatched'
+      d.action && d.args && d.args.action === 'MarkVideoAsWatched'
     );
     expect(markWatched).toBeUndefined();
   });
@@ -259,7 +263,7 @@ test.describe('H3 — no fake-progress corruption', () => {
       const opened = await p;
       const deadline = Date.now() + 5000;
       while (Date.now() < deadline) {
-        if ((window.__mockDispatchLog || []).some((e) => e.indexOf('"MarkAsWatched"') !== -1)) {
+        if ((window.__mockDispatchLog || []).some((e) => e.indexOf('"MarkVideoAsWatched"') !== -1)) {
           return { opened: opened, dispatched: true };
         }
         await new Promise((r) => setTimeout(r, 100));
@@ -272,9 +276,11 @@ test.describe('H3 — no fake-progress corruption', () => {
     // payload lives under d.args, not the historical {action: {…}} nesting.
     const dispatches = await parsedDispatches(page);
     const markWatched = dispatches.find((d) =>
-      d.action && d.args && d.args.action === 'MarkAsWatched'
+      d.action && d.args && d.args.action === 'MarkVideoAsWatched'
     );
     expect(markWatched).toBeTruthy();
+    expect(markWatched.action).toBe('Player');
+    expect(markWatched.args.args).toEqual([{ id: 'ttOK:1:1', released: '2020-01-01T00:00:00.000Z' }, true]);
   });
 });
 

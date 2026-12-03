@@ -513,11 +513,17 @@
   }
 
   function setStatus(text, type) {
-    var prefix = "";
+    /* Text only, never innerHTML: messages carry data this page did not
+     * write (Verify echoes the URL stored in the TV's app registry, failures
+     * echo firmware error strings), and this page holds the privileged VIDAA
+     * install APIs. The spinner is built as an element. */
+    while (statusMsg.firstChild) statusMsg.removeChild(statusMsg.firstChild);
     if (type === "working") {
-      prefix = '<span class="spinner"></span>';
+      var spinner = document.createElement("span");
+      spinner.className = "spinner";
+      statusMsg.appendChild(spinner);
     }
-    statusMsg.innerHTML = prefix + text;
+    statusMsg.appendChild(document.createTextNode(String(text)));
     statusMsg.className = "status-message" + (type ? " " + type : "");
   }
 

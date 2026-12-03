@@ -8,9 +8,14 @@
       "replace": "var Xt=(0,r.vs)(\"<input type=text autocomplete=off autocorrect=off autocapitalize=off>\");"
     },
     {
-      "note": "Shared TextField: VIDAA keyboard fix (fork mod from 1.9.2). The TV's virtual keyboard sets input.value directly without firing events, so Enter/blur/input are wired to the app's onSubmit/onChange and a 500ms poll mirrors value changes (cleared when the input detaches).",
+      "note": "Shared TextField: VIDAA keyboard fix seam (issue #38). The TV's on-screen keyboard can set input.value without firing events, so the field's value -> onChange/onSubmit delivery is owned by ONE patch, window.__vidaaBindTextField (patches/head/platform/keyboard-fix.js): Enter/Select/change/blur apply immediately, typing in the focused field is applied after a quiet pause, duplicates are dropped, and onCleanup (o.Ki) stops its value poll. It replaces the pristine `change` listener; if the patch is missing the pristine listener is kept.",
       "find": "(u=Xt()).addEventListener(\"submit\",c),u.addEventListener(\"change\",s),u.$$input=l,u.$$click=a,",
-      "replace": "(u=Xt()).addEventListener(\"submit\",c),u.addEventListener(\"change\",s),u.addEventListener(\"keydown\",function(t){if(\"Enter\"===t.key||13===t.keyCode||\"Select\"===t.key){var n=t.target.value;e.onSubmit&&e.onSubmit(n),e.onChange&&e.onChange(n)}}),u.addEventListener(\"blur\",function(){var n=u.value;if(n&&n.length>0){e.onSubmit&&e.onSubmit(n);e.onChange&&e.onChange(n)}}),u.addEventListener(\"input\",function(){var n=u.value;if(n&&n.length>0){e.onChange&&e.onChange(n)}}),function(){var _lastVal=\"\",_poll=setInterval(function(){if(!u||!u.parentNode){clearInterval(_poll);return}var v=u.value||\"\";if(v!==_lastVal){_lastVal=v;if(v.length>0){e.onChange&&e.onChange(v)}else{e.onChange&&e.onChange(\"\")}}},500)}(),u.$$input=l,u.$$click=a,"
+      "replace": "(u=Xt()).addEventListener(\"submit\",c),window.__vidaaBindTextField?window.__vidaaBindTextField(u,e,o.Ki):u.addEventListener(\"change\",s),u.$$input=l,u.$$click=a,"
+    },
+    {
+      "note": "Shared TextField: the app's own value writes (the `value` prop effect) go through the keyboard-fix owner (input.__vidaaSetFromApp) so they are never echoed back to onChange as typing (that echo pushed a duplicate history entry on Back in the search screen). Pristine write when the owner is absent.",
+      "find": "(0,o.gb)((()=>u.value=e.value)),u;var u}",
+      "replace": "(0,o.gb)((()=>u.__vidaaSetFromApp?u.__vidaaSetFromApp(e.value):u.value=e.value)),u;var u}"
     },
     {
       "note": "Nav: /discover/channel -> /discover/tv and focus matches the 'tv' catalog type too (fork mod from 1.9.2; core-web 0.64.x serves the TV channel catalog as type 'tv').",

@@ -28,6 +28,35 @@
         return m[2].toLowerCase() === 'mb' ? gb / 1024 : gb;
     };
 
+    // ── stream list from RAW core state ──────────────────────────────
+    // RT.core.getState('meta_details') returns the core's serialized model
+    // (stremio-core-web serialize_meta_details — the same shape in 0.57.0,
+    // 0.65.1 and 0.69.1): `streams` holds one ResourceLoadable per addon,
+    // { addon, content: { type: 'Ready', content: [stream, …] } } once loaded
+    // ('Loading' / 'Err' otherwise). `addonStreams` (content {ready, error})
+    // is THEATER's derived model (src/theater/main/models.js), never what the
+    // core returns — reading it found nothing, so Auto-Play and the
+    // lighter-stream finder came up empty. A Theater-shaped state is still
+    // accepted. Returns a flat array (empty when nothing is ready yet).
+    function readyList(content) {
+        if (!content) return null;
+        if (content.type === 'Ready' && Array.isArray(content.content)) return content.content;
+        if (Array.isArray(content.ready)) return content.ready;
+        return null;
+    }
+    S.fromMetaDetails = function(state) {
+        var out = [];
+        if (!state) return out;
+        var groups = Array.isArray(state.streams) ? state.streams
+            : (Array.isArray(state.addonStreams) ? state.addonStreams : []);
+        for (var g = 0; g < groups.length; g++) {
+            var list = readyList(groups[g] && groups[g].content);
+            if (!list) continue;
+            for (var i = 0; i < list.length; i++) if (list[i]) out.push(list[i]);
+        }
+        return out;
+    };
+
     // ── label predicates (word-boundary regexes) ─────────────────────
     S.is4k = function(t) { return /2160p|\b4k\b|uhd/.test(t); };
     S.isMkv = function(t) { return /\.mkv\b|matroska/.test(t); };

@@ -129,19 +129,34 @@
             if (!handoff || !handoff.hash) return;
             window.__vidaaRuntime.core.getState('player').then(function(playerState) {
                 if (!playerState) return;
-                var metaId = null, videoId = null;
+                // Raw core state: player.metaItem is a Loadable ({ type, content })
+                // and the playing video id is in player.selected. The core
+                // action is Player -> MarkVideoAsWatched with the TUPLE
+                // [video, watched] (same shape Theater's episode toggle sends).
+                // The old Ctx -> MarkAsWatched variant does not exist in any
+                // engine, and metaItem.id / player.video are not core fields,
+                // so this used to be a silent no-op.
+                var meta = null, videoId = null, video = null;
                 try {
-                    if (playerState.metaItem) metaId = playerState.metaItem.id;
-                    if (playerState.video) videoId = playerState.video.id;
+                    meta = playerState.metaItem;
+                    if (meta && meta.content && !meta.id) meta = meta.content;
+                    if (meta && meta.content && !meta.id) meta = meta.content;
+                    var sel = playerState.selected;
+                    var path = sel && sel.streamRequest && sel.streamRequest.path;
+                    videoId = (path && path.id) || (meta && meta.id) || null;
+                    var vids = (meta && meta.videos) || [];
+                    for (var i = 0; i < vids.length; i++) {
+                        if (vids[i] && vids[i].id === videoId) { video = vids[i]; break; }
+                    }
                 } catch(e) {}
-                if (metaId) {
+                if (videoId) {
                     window.__vidaaRuntime.core.dispatch({
-                        action: 'Ctx',
-                        args: { action: 'MarkAsWatched', args: { id: metaId, videoId: videoId, isWatched: true } }
-                    }, 'ctx').then(function() {
-                        watchedLog('Marked as watched (VERIFIED handoff):', metaId, videoId);
+                        action: 'Player',
+                        args: { action: 'MarkVideoAsWatched', args: [{ id: videoId, released: (video && video.released) || null }, true] }
+                    }, 'player').then(function() {
+                        watchedLog('Marked as watched (VERIFIED handoff):', videoId);
                     }).catch(function(e) {
-                        watchedLog('MarkAsWatched dispatch rejected:', e.message);
+                        watchedLog('MarkVideoAsWatched dispatch rejected:', e && e.message);
                     });
                 }
             }).catch(function(e) {

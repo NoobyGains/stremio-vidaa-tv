@@ -5,12 +5,16 @@
  *
  *   upstream/theater-<ver>/*       pristine Theater build (never hand-edited;
  *                                   dir resolved from UPSTREAM.lock.json)
- *   upstream/core-web/<ver>/*     stremio-core-web worker + wasm (from npm)
+ *   upstream/core-web/<ver>/*     modern stremio-core-web worker + wasm (from npm)
+ *   upstream/core-web-legacy/<ver>/*  legacy engine for browsers without wasm
+ *                                 reference types (issue #37) -> app/core-legacy/
  *   upstream/translations/*       translation chunks
  *   upstream/vendor/webtorrent/   pinned webtorrent 3.0.21 bundles (see that
  *                                 dir's README.md — min.js is re-bundled to a
  *                                 classic ES2017 IIFE at vendor time)
- *   patches/custom/core.chunk.js  custom worker-factory shim (webpack chunk 9114)
+ *   patches/custom/core.chunk.js  custom worker-factory shim (webpack chunk 9114);
+ *                                 a template: engine versions + the inlined
+ *                                 patches/custom/wasm-detect.js
  *   patches/chunk-edits/*.json    surgical {find, replace} ops applied to pristine
  *                                 chunks — each op must match EXACTLY once or the
  *                                 build fails loudly
@@ -30,6 +34,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, copyFileSync, statSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { wasmFeatures, unsupported, CHROMIUM_88_FEATURES } from './lib/wasm-features.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const APP = join(root, 'app');
@@ -118,6 +123,42 @@ const coreDirs = readdirSync(join(root, 'upstream', 'core-web'));
 const coreVersion = lock.components?.['core-web']?.version
   ?? (coreDirs.length === 1 ? coreDirs[0] : die(`multiple upstream/core-web/* dirs and no lock entry: ${coreDirs.join(', ')}`));
 
+// The legacy engine (issue #37): newest core-web without wasm reference
+// types, for Chromium < 96 TVs. Required — core.chunk.js can route to it.
+const legacyComp = lock.components?.['core-web-legacy']
+  || die('UPSTREAM.lock.json has no core-web-legacy component — run: node scripts/sync-core.mjs --version 0.57.0 --legacy');
+const legacyVersion = legacyComp.version;
+const legacyDirAbs = join(root, legacyComp.dir || die('core-web-legacy has no dir in the lock'));
+if (!existsSync(legacyDirAbs)) die(`legacy engine dir ${legacyComp.dir} does not exist`);
+const modernDirAbs = join(root, 'upstream', 'core-web', coreVersion);
+
+// Engine wasm feature gates (see scripts/lib/wasm-features.mjs):
+//  - the legacy engine must compile on Chromium 88;
+//  - every feature the modern engine needs beyond the legacy engine must be
+//    tested by the runtime detector, or a TV lacking it would be handed the
+//    modern engine and fail to compile it ("Something went wrong!").
+const DETECT_SRC = toLf(readFileSync(join(root, 'patches', 'custom', 'wasm-detect.js'), 'utf8'));
+const detectedFeatures = (() => {
+  const block = /var VIDAA_WASM_FEATURE_TESTS = \{([\s\S]*?)\n\};/.exec(DETECT_SRC);
+  if (!block) die('patches/custom/wasm-detect.js: VIDAA_WASM_FEATURE_TESTS block not found');
+  return [...block[1].matchAll(/^\s*'([a-z0-9-]+)':\s*\[/gm)].map(m => m[1]);
+})();
+const modernFeat = wasmFeatures(join(modernDirAbs, 'stremio_core_web_bg.wasm'));
+const legacyFeat = wasmFeatures(join(legacyDirAbs, 'stremio_core_web_bg.wasm'));
+{
+  const legacyBad = unsupported(legacyFeat.features, CHROMIUM_88_FEATURES);
+  if (legacyBad.length) die(`legacy engine ${legacyVersion} needs wasm ${legacyBad.join(', ')} — Chromium 88 cannot compile it (issue #37)`);
+  const untested = unsupported(unsupported(modernFeat.features, legacyFeat.features), detectedFeatures);
+  if (untested.length) {
+    die(`modern engine ${coreVersion} needs wasm ${untested.join(', ')}, which patches/custom/wasm-detect.js does not test.\n` +
+        `  Add a VIDAA_WASM_FEATURE_TESTS entry for it (see wasm-feature-detect), or TVs lacking it get an engine they cannot compile.`);
+  }
+}
+if (updateLock) {
+  lock.components['core-web'].wasmFeatures = modernFeat.features;
+  legacyComp.wasmFeatures = legacyFeat.features;
+}
+
 // Which Theater build are we shipping? (dir recorded by the last sync/re-baseline)
 const theaterDir = lock.components?.theater?.dir || die('UPSTREAM.lock.json has no theater dir');
 if (!existsSync(join(root, theaterDir))) die(`theater dir ${theaterDir} does not exist`);
@@ -135,11 +176,29 @@ const copyIn = (abs, appRel) => {
 
 for (const f of collectFiles(join(root, theaterDir), join(root, theaterDir))) copyIn(f.abs, f.rel);
 for (const f of collectFiles(join(root, 'upstream', 'translations'), join(root, 'upstream', 'translations'))) copyIn(f.abs, f.rel);
-{
-  const coreDir = join(root, 'upstream', 'core-web', coreVersion);
-  for (const f of collectFiles(coreDir, coreDir)) copyIn(f.abs, f.rel);
+// Engines: modern at the root (as always), legacy under core-legacy/. Each
+// bundled worker fetches 'stremio_core_web_bg.wasm' relative to its own URL.
+const MODERN_ENGINE_FILES = [];
+const LEGACY_ENGINE_FILES = [];
+for (const f of collectFiles(modernDirAbs, modernDirAbs)) { copyIn(f.abs, f.rel); MODERN_ENGINE_FILES.push(f.rel); }
+for (const f of collectFiles(legacyDirAbs, legacyDirAbs)) { copyIn(f.abs, `core-legacy/${f.rel}`); LEGACY_ENGINE_FILES.push(`core-legacy/${f.rel}`); }
+for (const need of ['v5-worker.js', 'stremio_core_web_bg.wasm']) {
+  if (!MODERN_ENGINE_FILES.includes(need)) die(`modern engine dir lacks ${need}`);
+  if (!LEGACY_ENGINE_FILES.includes(`core-legacy/${need}`)) die(`legacy engine dir lacks ${need}`);
 }
-copyIn(join(root, 'patches', 'custom', 'core.chunk.js'), 'core.chunk.js');
+
+// core.chunk.js is a template: engine versions + the shared wasm detector.
+{
+  let chunk = toLf(readFileSync(join(root, 'patches', 'custom', 'core.chunk.js'), 'utf8'));
+  const marker = '/*{{WASM_DETECT}}*/';
+  if (chunk.split(marker).length !== 2) die('core.chunk.js must contain the WASM_DETECT marker exactly once');
+  chunk = chunk.replace(marker, () => DETECT_SRC.replace(/\n$/, ''))
+               .replaceAll('{{CORE_MODERN_VERSION}}', coreVersion)
+               .replaceAll('{{CORE_LEGACY_VERSION}}', legacyVersion)
+               .replaceAll('{{CORE_LEGACY_SCHEMA}}', JSON.stringify(legacyComp.storageSchema ?? null));
+  if (/\{\{[A-Z_]+\}\}/.test(chunk)) die('unresolved {{...}} placeholder in core.chunk.js');
+  writeFileSync(join(APP, 'core.chunk.js'), chunk);
+}
 
 // Pinned WebTorrent (loaded by patches/head/torrents/webtorrent-streaming.js; sw.min.js is importScripts'd by the
 // app service worker for its streaming server). Explicit copies, not a
@@ -284,10 +343,19 @@ writeFileSync(join(APP, 'index.html'), html);
 
 // ---------- 5. sw.js ----------
 let sw = toLf(readFileSync(join(root, 'patches', 'sw.template.js'), 'utf8'));
-const assets = ['./', ...collectFiles(APP, APP).map(f => `./${f.rel}`).sort()];
+// Engine files are precached per device (the SW runs the same wasm detector
+// the page does): a modern TV never downloads the legacy 5 MB wasm and vice
+// versa. Everything else is precached for everyone, as before.
+const engineFiles = new Set([...MODERN_ENGINE_FILES, ...LEGACY_ENGINE_FILES]);
+const assets = ['./', ...collectFiles(APP, APP).map(f => f.rel).filter(r => !engineFiles.has(r)).map(r => `./${r}`).sort()];
+const swMarker = '/*{{WASM_DETECT}}*/';
+if (sw.split(swMarker).length !== 2) die('sw.template.js must contain the WASM_DETECT marker exactly once');
 sw = sw.replace('{{CACHE_NAME}}', `stremio-vidaa-v${VERSION}-${COMMIT}`)
-       .replace('{{ASSETS}}', JSON.stringify(assets, null, 2));
-if (/\{\{(CACHE_NAME|ASSETS)\}\}/.test(sw)) die('unresolved placeholder in sw.template.js');
+       .replace('{{ASSETS}}', JSON.stringify(assets, null, 2))
+       .replace('{{MODERN_ENGINE_ASSETS}}', JSON.stringify(MODERN_ENGINE_FILES.map(r => `./${r}`).sort()))
+       .replace('{{LEGACY_ENGINE_ASSETS}}', JSON.stringify(LEGACY_ENGINE_FILES.map(r => `./${r}`).sort()))
+       .replace(swMarker, () => DETECT_SRC.replace(/\n$/, ''));
+if (/\{\{(CACHE_NAME|ASSETS|MODERN_ENGINE_ASSETS|LEGACY_ENGINE_ASSETS|WASM_DETECT)\}\}/.test(sw)) die('unresolved placeholder in sw.template.js');
 // Deliberately NOT minified: sw.js is ~10 KB served once and cached by the
 // browser, and tests/webtorrent.spec.js pins its assembled structure
 // byte-level (the documented source exception) — the win isn't worth the churn.
@@ -334,6 +402,6 @@ if (compareRef) {
   diffs.forEach(d => console.log('  ' + d));
 }
 
-console.log(`build: app/ assembled (v${VERSION}, commit ${COMMIT}, core-web ${coreVersion})`);
+console.log(`build: app/ assembled (v${VERSION}, commit ${COMMIT}, core-web ${coreVersion}, legacy core-web ${legacyVersion} in core-legacy/)`);
 if (minifyPatches) console.log(`build: patch layer minified — ${minifyStats.files} files, ${minifyStats.raw} → ${minifyStats.min} bytes (${Math.round((1 - minifyStats.min / minifyStats.raw) * 100)}% cut)`);
 else console.log("build: patch minification DISABLED (--no-minify)");

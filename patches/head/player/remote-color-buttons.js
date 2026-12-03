@@ -52,7 +52,10 @@
             showToast('Force transcode needs a streaming server.\nCheck Settings > Server.', 'rgba(180,60,60,0.92)', 3500);
             return;
         }
-        window.__FORCE_TRANSCODE__ = true;
+        // Bound to THIS player route so the detour below cannot drop it
+        // (lifecycle owned by dv-hdr-handling.js).
+        if (window.__requestForceTranscode) window.__requestForceTranscode(ph);
+        else window.__FORCE_TRANSCODE__ = true;
         log('Force transcode enabled, reloading stream');
         showToast('Forcing transcode...', null, 1500);
         try {

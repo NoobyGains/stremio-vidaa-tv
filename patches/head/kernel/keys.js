@@ -46,11 +46,16 @@
         escape: 27,
         bracketLeft: 219,
         bracketRight: 221,
-        left: 37,
-        up: 38,
-        right: 39,
-        down: 40,
-        enter: 13
+        // Navigation keys carry the SAME aliases Theater's spatial navigation
+        // accepts (src/theater/main/spatial-nav.js, its `b` key map): a code
+        // missing here would skip the modal handler (kernel/ui.js) and reach
+        // Theater's document listener, which then acts on its own selected
+        // node underneath an open VIDAA modal.
+        left: [37, 4],
+        up: [38, 29460],
+        right: [39, 5],
+        down: [40, 29461],
+        enter: [13, 29443, 65376]
     };
 
     var registrations = [];

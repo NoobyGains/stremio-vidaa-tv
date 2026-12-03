@@ -125,7 +125,8 @@ test.describe('(A) Heavy-stream choice card', () => {
   });
 
   test('__findDirectPlayStream returns a direct-play-friendly stream when core lists one', async ({ page }) => {
-    // P1.1: the finder reads the REAL field (meta_details.addonStreams)
+    // P1.1: the finder reads the REAL raw field (meta_details.streams, each
+    // content a Loadable — codex-7; `addonStreams` is Theater's derived model)
     // through the Promise-based RT.core seam and returns the last cached
     // pick synchronously — call twice: first warms, second reads. (The old
     // test declared __syncValue models to satisfy the phantom synchronous
@@ -137,7 +138,7 @@ test.describe('(A) Heavy-stream choice card', () => {
     await bootApp(page, {
       core: 'mock',
       url: '/#/player/x/st/mt/movie/tt1/tt1',
-      mockCore: { meta_details: { addonStreams: [{ addon: { name: 'RD+' }, content: streams }] } },
+      mockCore: { meta_details: { streams: [{ addon: { name: 'RD+' }, content: { type: 'Ready', content: streams } }] } },
     });
     const picked = await page.evaluate(async () => {
       window.__findDirectPlayStream();               // warm the cache
@@ -158,7 +159,7 @@ test.describe('(A) Heavy-stream choice card', () => {
     await bootApp(page, {
       core: 'mock',
       url: '/#/player/x/st/mt/movie/tt2/tt2',
-      mockCore: { meta_details: { addonStreams: [{ addon: { name: 'RD+' }, content: streams }] } },
+      mockCore: { meta_details: { streams: [{ addon: { name: 'RD+' }, content: { type: 'Ready', content: streams } }] } },
     });
     const picked = await page.evaluate(async () => {
       window.__findDirectPlayStream();

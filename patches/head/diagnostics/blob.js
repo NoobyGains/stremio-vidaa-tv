@@ -65,6 +65,10 @@
             serviceWorker: {
                 controlled: !!navigator.serviceWorker && !!navigator.serviceWorker.controller
             },
+            // Which stremio-core-web engine runs (issue #37: modern, or the
+            // legacy one for browsers without wasm reference types) and why.
+            // Set by core.chunk.js when the core worker starts; null before.
+            coreEngine: safeRead(function() { return window.__VIDAA_CORE_ENGINE__ || null; }, null),
             installBanner: {
                 lastSuccessAt: settings.stremio_install_banner_last_success_at,
                 method: settings.stremio_install_banner_method || null,
@@ -92,6 +96,9 @@
         textarea.select();
     }
 
+    // Read-only accessor for the Debug Blob contents (tests, support).
+    window.__collectVidaaDiagnostics = collectDiagnostics;
+
     window.__showVidaaToast = function(message, duration) {
         RT.toast(message, { at: 'bottom', ms: duration || 2200 });
     };
@@ -99,7 +106,13 @@
     // ── Settings Config Backup URL (?cfg=...) ──────────────────────────
     var TRANSIENT_BACKUP_KEYS = {
         stremio_install_banner_last_success_at: true,
-        stremio_install_banner_method: true
+        stremio_install_banner_method: true,
+        // The log buffer's crash mirror (kernel/log-buffer.js): up to 60
+        // warn/error lines, including failed-load URLs verbatim — signed
+        // debrid playback links carry their access token. It is a log, not a
+        // setting: never put it in a bookmarkable/shareable ?cfg= link, and
+        // never let a ?cfg= link plant one.
+        stremio_log_session: true
     };
 
     window.__exportVidaaConfig = function() {
@@ -175,6 +188,11 @@
             model: model,
             firmware: fw,
             viewport: diag.viewport,
+            coreEngine: diag.coreEngine ? {
+                mode: diag.coreEngine.mode,
+                version: diag.coreEngine.version,
+                reason: diag.coreEngine.reason
+            } : null,
             trackedSettings: diag.trackedSettings
         };
         var body = '### Device & Build Diagnostics\n```json\n' + JSON.stringify(summary, null, 2) + '\n```\n\n### What happened?\n';
