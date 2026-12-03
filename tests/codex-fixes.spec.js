@@ -524,6 +524,41 @@ test.describe('codex-14 · Logs live-update subscription', () => {
   });
 });
 
+// ── codex-15 · bounded, guarded log formatting ───────────────────────────
+test.describe('codex-15 · log buffer formatting', () => {
+  test('a huge object is not fully serialized, and toJSON() logging cannot re-enter capture', async ({ page }) => {
+    await bootApp(page, { core: 'none' });
+    const r = await page.evaluate(() => {
+      let reads = 0;
+      const big = [];
+      for (let i = 0; i < 100000; i++) {
+        big.push(Object.defineProperty({}, 'v', { enumerable: true, get: function () { reads++; return i; } }));
+      }
+      console.log('codex-15 big', big);
+      const readsDuringLog = reads;
+      let entries = window.__vidaaLogs.entries();
+      const bigEntry = entries[entries.length - 1];
+
+      console.log('codex-15 toJSON', { toJSON: function () { console.log('codex-15 INNER'); return 'outer-value'; } });
+      entries = window.__vidaaLogs.entries();
+      return {
+        readsDuringLog,
+        bigHead: bigEntry.text.slice(0, 13),
+        bigLen: bigEntry.text.length,
+        bigTail: bigEntry.text.slice(-1),
+        inner: entries.some((e) => e.text === 'codex-15 INNER'),
+        outer: entries.some((e) => e.text.indexOf('codex-15 toJSON "outer-value"') === 0),
+      };
+    });
+    expect(r.readsDuringLog).toBeLessThan(5000); // was 100000: the whole array
+    expect(r.bigHead).toBe('codex-15 big ');
+    expect(r.bigLen).toBeLessThanOrEqual(2001);
+    expect(r.bigTail).toBe('…');
+    expect(r.inner).toBe(false);
+    expect(r.outer).toBe(true);
+  });
+});
+
 // ── codex-5 · LAN dev server path containment (node-only) ───────────────
 function freePort() {
   return new Promise((resolve, reject) => {
