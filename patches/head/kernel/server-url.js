@@ -89,18 +89,21 @@
     }
 
     // ── Boot push: wait for the core, push once, then arm the mirror. ──
+    // Two separate things: `bootPushSettled` only ARMS THE MIRROR (true when
+    // the push finishes, or after the 10 s fallback so the mirror never waits
+    // forever); the push itself runs whenever the core becomes usable, however
+    // slow its boot. The old 10 s fallback also stopped the push retry, so a
+    // core that booted at 11 s kept its default URL while this layer probed
+    // the configured server. A push that lands after the mirror armed is
+    // reconciled by it: the URL change is mirrored as a no-op (localStorage
+    // already holds that URL).
     var bootPushSettled = false;
     (function bootPush() {
         if (!isConfigured()) { bootPushSettled = true; return; } // nothing to push
-        var url = get();
-        var attempts = 0;
-        var t = setInterval(function() {
-            if (bootPushSettled || ++attempts > 60) { clearInterval(t); bootPushSettled = true; return; }
-            if (!RT.coreUsable()) return;
-            clearInterval(t);
-            pushToCore(url, function() { bootPushSettled = true; });
-        }, 500);
-        // The mirror must not wait forever on a core that never appears.
+        RT.coreReady(function() {
+            // get() at push time: a set() made while the core booted wins.
+            pushToCore(get(), function() { bootPushSettled = true; });
+        });
         setTimeout(function() { bootPushSettled = true; }, 10000);
     })();
 

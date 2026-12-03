@@ -447,15 +447,25 @@ test.describe('#15 — Prefetch next episode', () => {
 // injection paths).
 // ==========================================================================
 test.describe('#20 — Mark Season as Watched', () => {
+  // RAW core shape (stremio-core-web serialize_meta_details): metaItem.content
+  // is a Loadable; the item sits at content.content once type === 'Ready'.
+  // (The old fixture used Theater's derived `metaItem.ready`, which the core
+  // never returns — codex-8.)
   const SEASON_STATE = {
     meta_details: {
       metaItem: {
-        ready: {
-          videos: [
-            { id: 's01e01', season: 1, episode: 1 },
-            { id: 's01e02', season: 1, episode: 2 },
-            { id: 's02e01', season: 2, episode: 1 }
-          ]
+        addon: { manifest: { id: 'com.linvo.cinemeta' } },
+        content: {
+          type: 'Ready',
+          content: {
+            id: 'tt999',
+            type: 'series',
+            videos: [
+              { id: 's01e01', season: 1, episode: 1 },
+              { id: 's01e02', season: 1, episode: 2 },
+              { id: 's02e01', season: 2, episode: 1 }
+            ]
+          }
         }
       }
     }
@@ -473,7 +483,9 @@ test.describe('#20 — Mark Season as Watched', () => {
     const marks = dispatches.filter((d) =>
       d.action === 'MetaDetails' && d.args && d.args.action === 'MarkVideoAsWatched');
     expect(marks.length).toBe(1);
-    expect(marks[0].args.args).toEqual({ id: 's02e01', isWatched: true });
+    // MarkVideoAsWatched(Video, bool) is a tuple — Theater's own episode
+    // toggle shape. `released` is undefined here, so JSON drops it.
+    expect(marks[0].args.args).toEqual([{ id: 's02e01' }, true]);
   });
 
   test('defaults to season 1 when the route has no season param', async ({ page }) => {
@@ -488,7 +500,7 @@ test.describe('#20 — Mark Season as Watched', () => {
     const dispatches = await parsedDispatches(page);
     const ids = dispatches
       .filter((d) => d.action === 'MetaDetails' && d.args && d.args.action === 'MarkVideoAsWatched')
-      .map((d) => d.args.args.id).sort();
+      .map((d) => d.args.args[0].id).sort();
     expect(ids).toEqual(['s01e01', 's01e02']);
   });
 

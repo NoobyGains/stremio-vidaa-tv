@@ -109,8 +109,27 @@ function logLine(entry) {
     console.log(`[${entry.ip}] +${String(entry.t).padStart(6)}ms ${tag} ${entry.hash || ''} ${d}`.slice(0, 2000));
 }
 
+// Containment by path boundaries, not string prefix: with ROOT ".../app" a
+// prefix check also accepted ".../app-backup/..." (reachable through an
+// encoded slash, "/..%2fapp-backup%2fsecret").
+function insideRoot(file) {
+    const rel = path.relative(ROOT, file);
+    if (rel === '') return true;
+    return rel !== '..' && !rel.startsWith('..' + path.sep) && !path.isAbsolute(rel);
+}
+
 http.createServer((req, res) => {
-    const url = new URL(req.url, 'http://x');
+    // Malformed request URLs (bad percent-encoding, an unparsable host) used
+    // to throw here, outside any handler — one bad request killed the server
+    // and every TV's logging session with it. Answer 400 instead.
+    let url, rel;
+    try {
+        url = new URL(req.url, 'http://x');
+        rel = decodeURIComponent(url.pathname);
+    } catch (e) {
+        console.log(`[http] 400 ${req.url} (${e.message})`);
+        res.writeHead(400); res.end('bad request'); return;
+    }
     if (req.method === 'POST' && url.pathname === '/__log') {
         let body = '';
         req.on('data', (c) => { body += c; if (body.length > 2e6) req.destroy(); });
@@ -123,7 +142,6 @@ http.createServer((req, res) => {
         });
         return;
     }
-    let rel = decodeURIComponent(url.pathname);
     if (rel.endsWith('/')) rel += 'index.html';
     if (STREMIO_SERVER && rel.endsWith('/index.html') && !url.searchParams.has('server')) {
         url.searchParams.set('server', STREMIO_SERVER);
@@ -134,7 +152,7 @@ http.createServer((req, res) => {
         return;
     }
     const file = path.join(ROOT, rel);
-    if (!file.startsWith(ROOT)) { res.writeHead(403); res.end(); return; }
+    if (!insideRoot(file)) { res.writeHead(403); res.end(); return; }
     fs.readFile(file, (err, buf) => {
         if (err) {
             console.log(`[http] 404 ${req.url}`);

@@ -294,24 +294,51 @@
 
                 createOverlay();
 
-                // Check if torrent already added
-                var existing = client.get(magnetURI);
-                if (existing) {
-                    handleTorrent(existing, videoEl);
-                    return;
-                }
+                // Check if torrent already added. client.get() is ASYNC in
+                // the vendored 3.0.21 (`async get(torrentId)`): it returns a
+                // Promise, which is always truthy — the old sync check handed
+                // that Promise to handleTorrent(), which threw on
+                // `torrent.files.length`, so a fresh magnet never reached
+                // client.add(). Resolve the lookup first; a failed lookup
+                // falls through to add() (which reports a bad id itself).
+                var lookup;
+                try { lookup = client.get(magnetURI); } catch(e) { lookup = null; }
+                Promise.resolve(lookup).then(null, function(e) {
+                    log('client.get failed:', e && e.message);
+                    return null;
+                }).then(function(existing) {
+                    // Left the player (destroyClient) while the lookup ran.
+                    if (client.destroyed) return;
+                    if (existing) {
+                        if (existing.ready) {
+                            handleTorrent(existing, videoEl);
+                        } else {
+                            // Still fetching metadata: files[] is empty until
+                            // 'ready', so wait for it like add() does.
+                            activeTorrent = existing;
+                            armPeerStallWatchdog();
+                            existing.once('ready', function() { handleTorrent(existing, videoEl); });
+                        }
+                        return;
+                    }
 
-                // client.add returns the torrent synchronously — keep a
-                // reference so cleanup and the stall watchdog cover the
-                // metadata phase too, not just post-ready.
-                var torrent = client.add(magnetURI, {
-                    announce: TRACKERS,
-                    strategy: 'sequential'
-                }, function(t) {
-                    handleTorrent(t, videoEl);
+                    // client.add returns the torrent synchronously — keep a
+                    // reference so cleanup and the stall watchdog cover the
+                    // metadata phase too, not just post-ready.
+                    var torrent = client.add(magnetURI, {
+                        announce: TRACKERS,
+                        strategy: 'sequential'
+                    }, function(t) {
+                        handleTorrent(t, videoEl);
+                    });
+                    activeTorrent = torrent;
+                    armPeerStallWatchdog();
+                }).then(null, function(e) {
+                    log('Cannot start torrent:', e && e.message);
+                    var failEl = overlay.el();
+                    if (failEl) failEl.textContent = "Can't start this torrent";
+                    showHonestCard("Can't start this torrent in the TV browser. Try another source, or use debrid / a streaming server.");
                 });
-                activeTorrent = torrent;
-                armPeerStallWatchdog();
             });
         });
     }
@@ -439,47 +466,87 @@
     // Also try to intercept via core state (Promise-style via the RT.core
     // seam — the pre-P1.1 version consumed getState synchronously, so this
     // poll never actually fired).
+    //
+    // Raw core player state (stremio-core-web serialize_player, 0.65.1 and
+    // 0.69.1): the user's pick is `selected.stream` (url, or infoHash +
+    // fileIdx). The top-level `stream` is a Loadable ({type, content}) of
+    // the server-CONVERTED stream, so the old `state.stream.url` /
+    // `state.stream.infoHash` reads never matched and this fallback never
+    // fired. Theater plays torrents only through the streaming server
+    // (withStreamingServer), so this is the path that starts WebTorrent for
+    // an info-hash-only selection.
+    function selectedMagnet(state) {
+        var sel = state && state.selected && state.selected.stream;
+        if (!sel) return null;
+        if (isMagnet(sel.url)) return sel.url;
+        if (typeof sel.infoHash === 'string' && sel.infoHash) {
+            var m = 'magnet:?xt=urn:btih:' + sel.infoHash;
+            if (sel.fileIdx !== undefined && sel.fileIdx !== null) m += '&so=' + sel.fileIdx;
+            return m;
+        }
+        return null;
+    }
+
+    // Server-backed playback: the core reports the streaming server online
+    // (baseUrl set; tolerate a Loadable-shaped baseUrl) or our health probe
+    // proved it reachable — Theater streams the torrent through it, so this
+    // fallback must not hijack the <video>. While the core is still checking
+    // the server, wait (null) instead of guessing.
+    function serverBacked(ss) {
+        var b = ss && ss.baseUrl;
+        if (typeof b === 'string' && b) return true;
+        if (b && b.type === 'Ready') return true;
+        var h = window.__SERVER_HEALTH__;
+        if (h && h.status === 'online') return true;
+        if (ss && ss.settings && ss.settings.type === 'Loading') return null;
+        return false;
+    }
+
     RT.poll(function() {
         try {
             if (!(RT.core && RT.core.getState)) return;
             RT.core.getState('player').then(function(state) {
-                if (!state) return;
-                var streamUrl = null;
-                if (state.stream && state.stream.url) streamUrl = state.stream.url;
-                else if (state.stream && state.stream.infoHash) {
-                    // Torrent stream detected via infoHash — construct magnet
-                    streamUrl = 'magnet:?xt=urn:btih:' + state.stream.infoHash;
-                    if (state.stream.fileIdx !== undefined) streamUrl += '&so=' + state.stream.fileIdx;
-                }
-                if (!streamUrl || !isMagnet(streamUrl)) return;
+                var streamUrl = selectedMagnet(state);
+                if (!streamUrl) return;
                 // Same infoHash dedupe as the video-src poll: a full magnet URI and
                 // this constructed one are the SAME torrent (P0.7 double-ignition).
                 var hash2 = magnetInfoHash(streamUrl);
                 if (!hash2 || hash2 === lastInterceptedHash) return;
+                // Only latch the hash once a <video> can take the handoff — a
+                // latch with no element made every later tick skip this torrent.
+                if (!document.querySelector('video')) return;
 
-                lastInterceptedHash = hash2;
-                log('Magnet/infoHash detected in core state');
+                return RT.core.getState('streaming_server').then(function(ss) {
+                    if (serverBacked(ss) !== false) return;
+                    if (hash2 === lastInterceptedHash) return; // raced the video-src poll
+                    var video = document.querySelector('video');
+                    if (!video) return;
 
-                var video = document.querySelector('video');
-                if (!video) return;
+                    lastInterceptedHash = hash2;
+                    log('Magnet/infoHash detected in core state');
 
-                if (!isEnabled()) {
-                    showDisabledMessage();
-                    return;
-                }
+                    if (!isEnabled()) {
+                        showDisabledMessage();
+                        return;
+                    }
 
-                video.pause();
-                video.removeAttribute('src');
-                video.load();
+                    video.pause();
+                    video.removeAttribute('src');
+                    video.load();
 
-                streamMagnet(streamUrl, video);
+                    streamMagnet(streamUrl, video);
+                });
             }).catch(function() {});
         } catch(e) {}
     }, 1000, { route: 'player', quiet: false });
 
     // ─── Cleanup on Navigation Away from Player ───────────────────
     // Route-transition bookkeeping through the scheduler (was a raw
-    // setInterval) — cleanup is background work, so quiet:true is fine.
+    // setInterval). quiet:false is REQUIRED: Quiet Player Mode silences
+    // quiet-gated ticks for the whole player visit, so this poll never saw
+    // wasInPlayer=true — leaving the player skipped destroyClient() (the
+    // torrent kept downloading) and kept lastInterceptedHash latched, so
+    // replaying the same magnet was ignored. The tick is one hash read.
     var wasInPlayer = false;
     RT.poll(function() {
         var hash = window.location.hash || '';
@@ -490,7 +557,7 @@
             lastInterceptedHash = '';
         }
         wasInPlayer = inPlayer;
-    }, 1000, { quiet: true });
+    }, 1000, { quiet: false });
 
     // ─── Info / Red Button Shows Overlay ──────────────────────────
     // Some Hisense projector remotes (55Q6QV, M2 Pro, PX3-Pro, C2) have no

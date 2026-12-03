@@ -99,7 +99,13 @@
     // ── Settings Config Backup URL (?cfg=...) ──────────────────────────
     var TRANSIENT_BACKUP_KEYS = {
         stremio_install_banner_last_success_at: true,
-        stremio_install_banner_method: true
+        stremio_install_banner_method: true,
+        // The log buffer's crash mirror (kernel/log-buffer.js): up to 60
+        // warn/error lines, including failed-load URLs verbatim — signed
+        // debrid playback links carry their access token. It is a log, not a
+        // setting: never put it in a bookmarkable/shareable ?cfg= link, and
+        // never let a ?cfg= link plant one.
+        stremio_log_session: true
     };
 
     window.__exportVidaaConfig = function() {

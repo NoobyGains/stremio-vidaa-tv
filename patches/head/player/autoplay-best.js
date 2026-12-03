@@ -104,16 +104,10 @@
                     if (!(RT.core && RT.core.getState)) return;
 
                     RT.core.getState('meta_details').then(function(state) {
-                        // meta_details.addonStreams = [{addon, content: [streams]}]
-                        var streams = [];
-                        if (state && Array.isArray(state.addonStreams)) {
-                            for (var g = 0; g < state.addonStreams.length; g++) {
-                                var content = state.addonStreams[g] && state.addonStreams[g].content;
-                                if (Array.isArray(content)) {
-                                    for (var c = 0; c < content.length; c++) streams.push(content[c]);
-                                }
-                            }
-                        }
+                        // Raw core shape: streams[i].content is a Loadable
+                        // ({type:'Ready', content:[…]}); the shared reader
+                        // (kernel/streams.js) flattens every ready addon list.
+                        var streams = window.__vidaaStreams.fromMetaDetails(state);
                         if (streams.length === 0) {
                             setTimeout(function() { tryGetStreams(attempts - 1); }, 1000);
                             return;
