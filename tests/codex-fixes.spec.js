@@ -333,6 +333,48 @@ test.describe('codex-9 · configured server URL reaches a slow core', () => {
   });
 });
 
+// ── codex-10 · Blue's force-transcode request survives its own detour ────
+test.describe('codex-10 · force transcode across the Home detour', () => {
+  test('an off-player poll tick inside the detour does not drop the request', async ({ page }) => {
+    await page.route((u) => u.hostname === '10.0.0.5', (route) => route.abort()); // not the page URL's ?server=
+    await bootApp(page, { core: 'mock', url: '/?server=http://10.0.0.5:11470#/player/test' });
+    await page.evaluate(() => {
+      window.__ftAtReturn = 'never';
+      window.addEventListener('hashchange', function () {
+        if (window.location.hash === '#/player/test') window.__ftAtReturn = window.__FORCE_TRANSCODE__;
+      });
+      // Widen Blue's 200 ms detour to 1.6 s so the 1 s off-player poll
+      // DETERMINISTICALLY ticks inside it (the race the finding describes).
+      var orig = window.setTimeout;
+      window.setTimeout = function (fn, ms) { return orig.call(window, fn, ms === 200 ? 1600 : ms); };
+      try { document.dispatchEvent(new KeyboardEvent('keydown', { keyCode: 406, bubbles: true })); }
+      finally { window.setTimeout = orig; }
+    });
+    expect(await page.evaluate(() => window.location.hash)).toBe('#/home');
+    await page.waitForFunction(() => window.location.hash === '#/player/test', null, { timeout: 5000 });
+    expect(await page.evaluate(() => window.__ftAtReturn)).toBe(true);
+  });
+
+  test('the request is dropped for a different stream and expires off the player', async ({ page }) => {
+    await page.route((u) => u.hostname === '10.0.0.5', (route) => route.abort()); // not the page URL's ?server=
+    await bootApp(page, { core: 'mock', url: '/?server=http://10.0.0.5:11470#/player/test' });
+    const other = await page.evaluate(() => {
+      window.__requestForceTranscode('#/player/test');
+      window.location.hash = '#/player/other';
+      return new Promise((res) => setTimeout(() => res(window.__FORCE_TRANSCODE__), 50));
+    });
+    expect(other).toBe(false);
+
+    await page.evaluate(() => {
+      window.__requestForceTranscode('#/player/other');
+      window.location.hash = '#/';
+    });
+    await page.waitForTimeout(1500);
+    expect(await page.evaluate(() => window.__FORCE_TRANSCODE__)).toBe(true); // inside the grace window
+    await expect.poll(() => page.evaluate(() => window.__FORCE_TRANSCODE__), { timeout: 5000 }).toBe(false);
+  });
+});
+
 // ── codex-5 · LAN dev server path containment (node-only) ───────────────
 function freePort() {
   return new Promise((resolve, reject) => {

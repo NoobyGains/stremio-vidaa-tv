@@ -48,14 +48,43 @@
         });
     }
 
+    // ── Force-transcode request lifecycle ──────────────────────────────
+    // Blue (remote-color-buttons.js) and the overlay's Force Transcode
+    // button set __FORCE_TRANSCODE__ and reload the stream by detouring
+    // through #/home for 100-200 ms; the video chunk edit CONSUMES the flag
+    // when that stream loads. The request is bound to its player route
+    // (__FORCE_TRANSCODE_ROUTE__): it survives the intentional detour, is
+    // dropped the moment a DIFFERENT player route opens, and expires after
+    // FORCE_GRACE_MS off the player. The old rule — clear on any off-player
+    // poll tick — fired inside the detour about one press in five, and the
+    // stream reloaded without the transcode the user asked for.
+    var FORCE_GRACE_MS = 3000;
+    function clearForceTranscode() {
+        window.__FORCE_TRANSCODE__ = false;
+        window.__FORCE_TRANSCODE_ROUTE__ = null;
+    }
+    window.__requestForceTranscode = function(route) {
+        window.__FORCE_TRANSCODE__ = true;
+        window.__FORCE_TRANSCODE_ROUTE__ = route || null;
+    };
+    // hashchange, not the poll: head-script listeners run before the app's
+    // router, so a stale request is gone before another stream can load.
+    window.addEventListener('hashchange', function() {
+        if (!window.__FORCE_TRANSCODE__) return;
+        var target = window.__FORCE_TRANSCODE_ROUTE__;
+        if (target && RT.inPlayer() && (window.location.hash || '') !== target) clearForceTranscode();
+    });
+
     // Watch for player route (bookkeeping — must keep ticking under Quiet
     // Player Mode, hence quiet:false): reset stream info on player entry,
-    // clear the force-transcode flag on exit, and track the >4K decoder
-    // limit (feeds `tooHeavy` analysis in the stall strategies).
+    // expire the force-transcode request off the player, and track the >4K
+    // decoder limit (feeds `tooHeavy` analysis in the stall strategies).
     var wasInPlayer = false;
+    var offPlayerSince = null;
     RT.poll(function() {
         var inPlayer = RT.inPlayer();
         if (inPlayer) {
+            offPlayerSince = null;
             if (!wasInPlayer) { window.__STREAM_INFO__ = {}; }
             if (isWarningEnabled()) {
                 var video = document.querySelector('video');
@@ -64,8 +93,14 @@
                     window.__STREAM_INFO__.oversize = true;
                 }
             }
+        } else {
+            if (offPlayerSince === null) offPlayerSince = Date.now();
+            // An unbound request (no route recorded) keeps the old rule.
+            if (window.__FORCE_TRANSCODE__ && (!window.__FORCE_TRANSCODE_ROUTE__
+                    || Date.now() - offPlayerSince >= FORCE_GRACE_MS)) {
+                clearForceTranscode();
+            }
         }
-        if (!inPlayer) { window.__FORCE_TRANSCODE__ = false; }
         wasInPlayer = inPlayer;
     }, 1000, { quiet: false });
 
@@ -170,9 +205,9 @@
         transBtn.onclick = function() {
             if (!serverReadyW) return; // gated: no real server, do nothing
             window.__STREAM_INFO__.stallCheck = null;
-            window.__FORCE_TRANSCODE__ = true;
-            overlay.remove();
             var ch = window.location.hash;
+            window.__requestForceTranscode(ch);
+            overlay.remove();
             window.location.hash = '#/home';
             setTimeout(function() { window.location.hash = ch; }, 100);
         };
