@@ -5,9 +5,9 @@
     return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
   };
 
-  // node_modules/@babel/runtime/helpers/interopRequireDefault.js
+  // ../../../../node_modules/@babel/runtime/helpers/interopRequireDefault.js
   var require_interopRequireDefault = __commonJS({
-    "node_modules/@babel/runtime/helpers/interopRequireDefault.js"(exports, module) {
+    "../../../../node_modules/@babel/runtime/helpers/interopRequireDefault.js"(exports, module) {
       function _interopRequireDefault2(obj) {
         return obj && obj.__esModule ? obj : {
           "default": obj
@@ -17,9 +17,9 @@
     }
   });
 
-  // node_modules/@babel/runtime/helpers/typeof.js
+  // ../../../../node_modules/@babel/runtime/helpers/typeof.js
   var require_typeof = __commonJS({
-    "node_modules/@babel/runtime/helpers/typeof.js"(exports, module) {
+    "../../../../node_modules/@babel/runtime/helpers/typeof.js"(exports, module) {
       function _typeof(o) {
         "@babel/helpers - typeof";
         return module.exports = _typeof = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function(o2) {
@@ -32,9 +32,9 @@
     }
   });
 
-  // node_modules/@babel/runtime/helpers/regeneratorRuntime.js
+  // ../../../../node_modules/@babel/runtime/helpers/regeneratorRuntime.js
   var require_regeneratorRuntime = __commonJS({
-    "node_modules/@babel/runtime/helpers/regeneratorRuntime.js"(exports, module) {
+    "../../../../node_modules/@babel/runtime/helpers/regeneratorRuntime.js"(exports, module) {
       var _typeof = require_typeof()["default"];
       function _regeneratorRuntime() {
         "use strict";
@@ -325,9 +325,9 @@
     }
   });
 
-  // node_modules/@babel/runtime/regenerator/index.js
+  // ../../../../node_modules/@babel/runtime/regenerator/index.js
   var require_regenerator = __commonJS({
-    "node_modules/@babel/runtime/regenerator/index.js"(exports, module) {
+    "../../../../node_modules/@babel/runtime/regenerator/index.js"(exports, module) {
       var runtime = require_regeneratorRuntime()();
       module.exports = runtime;
       try {
@@ -342,9 +342,9 @@
     }
   });
 
-  // node_modules/@babel/runtime/helpers/asyncToGenerator.js
+  // ../../../../node_modules/@babel/runtime/helpers/asyncToGenerator.js
   var require_asyncToGenerator = __commonJS({
-    "node_modules/@babel/runtime/helpers/asyncToGenerator.js"(exports, module) {
+    "../../../../node_modules/@babel/runtime/helpers/asyncToGenerator.js"(exports, module) {
       function asyncGeneratorStep(gen, resolve, reject, _next, _throw, key, arg) {
         try {
           var info = gen[key](arg);
@@ -389,13 +389,25 @@
         return Math.random().toString(32).slice(2);
       }
       function Bridge2(scope, handler) {
+        var pending = /* @__PURE__ */ new Map();
+        handler.addEventListener("message", function(_ref) {
+          var response = _ref.data.response;
+          var callbacks = response && pending.get(response.id);
+          if (!callbacks) return;
+          pending["delete"](response.id);
+          if ("error" in response.result) {
+            callbacks.reject(response.result.error);
+          } else {
+            callbacks.resolve(response.result.data);
+          }
+        });
         handler.addEventListener("message", /* @__PURE__ */ (function() {
-          var _ref2 = (0, _asyncToGenerator22["default"])(/* @__PURE__ */ _regenerator2["default"].mark(function _callee(_ref) {
+          var _ref3 = (0, _asyncToGenerator22["default"])(/* @__PURE__ */ _regenerator2["default"].mark(function _callee(_ref2) {
             var request, id, path, args, value, data, thisArg;
             return _regenerator2["default"].wrap(function _callee$(_context) {
               while (1) switch (_context.prev = _context.next) {
                 case 0:
-                  request = _ref.data.request;
+                  request = _ref2.data.request;
                   if (request) {
                     _context.next = 3;
                     break;
@@ -454,28 +466,21 @@
             }, _callee, null, [[4, 19]]);
           }));
           return function(_x) {
-            return _ref2.apply(this, arguments);
+            return _ref3.apply(this, arguments);
           };
         })());
         this.call = /* @__PURE__ */ (function() {
-          var _ref3 = (0, _asyncToGenerator22["default"])(/* @__PURE__ */ _regenerator2["default"].mark(function _callee2(path, args) {
+          var _ref4 = (0, _asyncToGenerator22["default"])(/* @__PURE__ */ _regenerator2["default"].mark(function _callee2(path, args) {
             var id;
             return _regenerator2["default"].wrap(function _callee2$(_context2) {
               while (1) switch (_context2.prev = _context2.next) {
                 case 0:
                   id = getId();
                   return _context2.abrupt("return", new Promise(function(resolve, reject) {
-                    var onMessage = function onMessage2(_ref4) {
-                      var response = _ref4.data.response;
-                      if (!response || response.id !== id) return;
-                      handler.removeEventListener("message", onMessage2);
-                      if ("error" in response.result) {
-                        reject(response.result.error);
-                      } else {
-                        resolve(response.result.data);
-                      }
-                    };
-                    handler.addEventListener("message", onMessage);
+                    pending.set(id, {
+                      resolve,
+                      reject
+                    });
                     handler.postMessage({
                       request: {
                         id,
@@ -491,7 +496,7 @@
             }, _callee2);
           }));
           return function(_x2, _x3) {
-            return _ref3.apply(this, arguments);
+            return _ref4.apply(this, arguments);
           };
         })();
       }
@@ -624,11 +629,15 @@
               arg0.getRandomValues(arg1);
             }, arguments);
           },
+          __wbg_getTime_09f1dd40a44edb30: function __wbg_getTime_09f1dd40a44edb30(arg0) {
+            var ret = arg0.getTime();
+            return ret;
+          },
           __wbg_getTimezoneOffset_96cfb6ddebc9e5ca: function __wbg_getTimezoneOffset_96cfb6ddebc9e5ca(arg0) {
             var ret = arg0.getTimezoneOffset();
             return ret;
           },
-          __wbg_get_location_hash_59c2ed4fe80e631f: function __wbg_get_location_hash_59c2ed4fe80e631f() {
+          __wbg_get_location_hash_efe05c33a1868c64: function __wbg_get_location_hash_efe05c33a1868c64() {
             return handleError(function() {
               var ret = self.get_location_hash();
               return ret;
@@ -675,7 +684,11 @@
             var ret = arg0.length;
             return ret;
           },
-          __wbg_local_storage_get_item_384494d7be9ebb6f: function __wbg_local_storage_get_item_384494d7be9ebb6f() {
+          __wbg_length_f83cc3ef069d6a23: function __wbg_length_f83cc3ef069d6a23(arg0) {
+            var ret = arg0.length;
+            return ret;
+          },
+          __wbg_local_storage_get_item_9e3622425041ef84: function __wbg_local_storage_get_item_9e3622425041ef84() {
             return handleError(function(arg0, arg1) {
               var deferred0_0;
               var deferred0_1;
@@ -689,7 +702,7 @@
               }
             }, arguments);
           },
-          __wbg_local_storage_remove_item_8c81e32f5b7445df: function __wbg_local_storage_remove_item_8c81e32f5b7445df() {
+          __wbg_local_storage_remove_item_898fc0713b589f81: function __wbg_local_storage_remove_item_898fc0713b589f81() {
             return handleError(function(arg0, arg1) {
               var deferred0_0;
               var deferred0_1;
@@ -703,7 +716,7 @@
               }
             }, arguments);
           },
-          __wbg_local_storage_set_item_8ab98907fcfbf634: function __wbg_local_storage_set_item_8ab98907fcfbf634() {
+          __wbg_local_storage_set_item_91b742e29588e30a: function __wbg_local_storage_set_item_91b742e29588e30a() {
             return handleError(function(arg0, arg1, arg2, arg3) {
               var deferred0_0;
               var deferred0_1;
@@ -781,6 +794,10 @@
             var ret = new Object();
             return ret;
           },
+          __wbg_new_0_2722fcdb71a888a6: function __wbg_new_0_2722fcdb71a888a6() {
+            var ret = /* @__PURE__ */ new Date();
+            return ret;
+          },
           __wbg_new_227d7c05414eb861: function __wbg_new_227d7c05414eb861() {
             var ret = new Error();
             return ret;
@@ -799,7 +816,7 @@
                 var a = state0.a;
                 state0.a = 0;
                 try {
-                  return wasm_bindgen__convert__closures_____invoke__hb881961d1559463a(a, state0.b, arg02, arg12);
+                  return wasm_bindgen__convert__closures_____invoke__h034776f441c7b95a(a, state0.b, arg02, arg12);
                 } finally {
                   state0.a = a;
                 }
@@ -882,9 +899,17 @@
             getDataViewMemory0().setInt32(arg0 + 4 * 1, len1, true);
             getDataViewMemory0().setInt32(arg0 + 4 * 0, ptr1, true);
           },
-          __wbg_static_accessor_APP_VERSION_a0c3267fc6a439b7: function __wbg_static_accessor_APP_VERSION_a0c3267fc6a439b7(arg0) {
+          __wbg_static_accessor_APP_VERSION_62a30cee0eae3b33: function __wbg_static_accessor_APP_VERSION_62a30cee0eae3b33(arg0) {
             var ret = self.app_version;
             var ptr1 = passStringToWasm0(ret, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            var len1 = WASM_VECTOR_LEN;
+            getDataViewMemory0().setInt32(arg0 + 4 * 1, len1, true);
+            getDataViewMemory0().setInt32(arg0 + 4 * 0, ptr1, true);
+          },
+          __wbg_static_accessor_CLIENT_INFO_ff34eee795887ea7: function __wbg_static_accessor_CLIENT_INFO_ff34eee795887ea7(arg0) {
+            var _self;
+            var ret = typeof self === "undefined" ? null : (_self = self) === null || _self === void 0 ? void 0 : _self.client_info;
+            var ptr1 = isLikeNone(ret) ? 0 : passStringToWasm0(ret, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
             var len1 = WASM_VECTOR_LEN;
             getDataViewMemory0().setInt32(arg0 + 4 * 1, len1, true);
             getDataViewMemory0().setInt32(arg0 + 4 * 0, ptr1, true);
@@ -901,9 +926,9 @@
             var ret = typeof self === "undefined" ? null : self;
             return isLikeNone(ret) ? 0 : addToExternrefTable0(ret);
           },
-          __wbg_static_accessor_SHELL_VERSION_58ad20dfce7874f6: function __wbg_static_accessor_SHELL_VERSION_58ad20dfce7874f6(arg0) {
-            var _self;
-            var ret = typeof self === "undefined" ? null : (_self = self) === null || _self === void 0 ? void 0 : _self.shell_version;
+          __wbg_static_accessor_SHELL_VERSION_d0904e5d9587d4df: function __wbg_static_accessor_SHELL_VERSION_d0904e5d9587d4df(arg0) {
+            var _self2;
+            var ret = typeof self === "undefined" ? null : (_self2 = self) === null || _self2 === void 0 ? void 0 : _self2.shell_version;
             var ptr1 = isLikeNone(ret) ? 0 : passStringToWasm0(ret, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
             var len1 = WASM_VECTOR_LEN;
             getDataViewMemory0().setInt32(arg0 + 4 * 1, len1, true);
@@ -946,11 +971,11 @@
             return ret;
           },
           __wbindgen_cast_0000000000000001: function __wbindgen_cast_0000000000000001(arg0, arg1) {
-            var ret = makeMutClosure(arg0, arg1, wasm_bindgen__convert__closures_____invoke__hd55b456c30d272fd);
+            var ret = makeMutClosure(arg0, arg1, wasm_bindgen__convert__closures_____invoke__h450f00da2e733f10);
             return ret;
           },
           __wbindgen_cast_0000000000000002: function __wbindgen_cast_0000000000000002(arg0, arg1) {
-            var ret = makeMutClosure(arg0, arg1, wasm_bindgen__convert__closures_____invoke__h3fc7b13cb7ace28b);
+            var ret = makeMutClosure(arg0, arg1, wasm_bindgen__convert__closures_____invoke__h16f8afafb777be0d);
             return ret;
           },
           __wbindgen_cast_0000000000000003: function __wbindgen_cast_0000000000000003(arg0) {
@@ -980,17 +1005,17 @@
           "./stremio_core_web_bg.js": import0
         };
       }
-      function wasm_bindgen__convert__closures_____invoke__h3fc7b13cb7ace28b(arg0, arg1) {
-        wasm.wasm_bindgen__convert__closures_____invoke__h3fc7b13cb7ace28b(arg0, arg1);
+      function wasm_bindgen__convert__closures_____invoke__h16f8afafb777be0d(arg0, arg1) {
+        wasm.wasm_bindgen__convert__closures_____invoke__h16f8afafb777be0d(arg0, arg1);
       }
-      function wasm_bindgen__convert__closures_____invoke__hd55b456c30d272fd(arg0, arg1, arg2) {
-        var ret = wasm.wasm_bindgen__convert__closures_____invoke__hd55b456c30d272fd(arg0, arg1, arg2);
+      function wasm_bindgen__convert__closures_____invoke__h450f00da2e733f10(arg0, arg1, arg2) {
+        var ret = wasm.wasm_bindgen__convert__closures_____invoke__h450f00da2e733f10(arg0, arg1, arg2);
         if (ret[1]) {
           throw takeFromExternrefTable0(ret[0]);
         }
       }
-      function wasm_bindgen__convert__closures_____invoke__hb881961d1559463a(arg0, arg1, arg2, arg3) {
-        wasm.wasm_bindgen__convert__closures_____invoke__hb881961d1559463a(arg0, arg1, arg2, arg3);
+      function wasm_bindgen__convert__closures_____invoke__h034776f441c7b95a(arg0, arg1, arg2, arg3) {
+        wasm.wasm_bindgen__convert__closures_____invoke__h034776f441c7b95a(arg0, arg1, arg2, arg3);
       }
       function addToExternrefTable0(obj) {
         var idx = wasm.__externref_table_alloc();
@@ -1362,16 +1387,21 @@
   var bridge = new Bridge(self, self);
   self.init = /* @__PURE__ */ (function() {
     var _ref2 = (0, _asyncToGenerator2["default"])(/* @__PURE__ */ _regenerator["default"].mark(function _callee5(_ref) {
-      var appVersion, shellVersion, _require, initialize_api, initialize_runtime, get_state, get_debug_state, dispatch, analytics, decode_stream, encode_stream;
+      var appVersion, shellVersion, platform, os, notificationTemplates, _require, initialize_api, initialize_runtime, get_state, get_debug_state, dispatch, analytics, decode_stream, encode_stream;
       return _regenerator["default"].wrap(function _callee5$(_context5) {
         while (1) switch (_context5.prev = _context5.next) {
           case 0:
-            appVersion = _ref.appVersion, shellVersion = _ref.shellVersion;
+            appVersion = _ref.appVersion, shellVersion = _ref.shellVersion, platform = _ref.platform, os = _ref.os, notificationTemplates = _ref.notificationTemplates;
             self.document = {
               baseURI: self.location.href
             };
             self.app_version = appVersion;
             self.shell_version = shellVersion;
+            self.client_info = JSON.stringify({
+              platform,
+              os,
+              notificationTemplates
+            });
             self.get_location_hash = /* @__PURE__ */ (0, _asyncToGenerator2["default"])(/* @__PURE__ */ _regenerator["default"].mark(function _callee() {
               return _regenerator["default"].wrap(function _callee$(_context) {
                 while (1) switch (_context.prev = _context.next) {
@@ -1438,14 +1468,14 @@
             self.analytics = analytics;
             self.decodeStream = decode_stream;
             self.encodeStream = encode_stream;
-            _context5.next = 17;
+            _context5.next = 18;
             return initialize_api(require_stremio_core_web_bg());
-          case 17:
-            _context5.next = 19;
+          case 18:
+            _context5.next = 20;
             return initialize_runtime(function(event) {
               return bridge.call(["onCoreEvent"], [event]);
             });
-          case 19:
+          case 20:
           case "end":
             return _context5.stop();
         }
