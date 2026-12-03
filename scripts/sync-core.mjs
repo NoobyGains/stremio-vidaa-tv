@@ -10,7 +10,7 @@
  * the same convention the 0.55.0 worker used via import.meta.url).
  *
  * Usage:
- *   node scripts/sync-core.mjs --version 0.69.1            # modern engine
+ *   node scripts/sync-core.mjs --version 0.69.2            # modern engine
  *   node scripts/sync-core.mjs --version 0.57.0 --legacy   # legacy engine
  *
  * Two engines ship (issue #37, docs/SYNC.md "Two engines"):

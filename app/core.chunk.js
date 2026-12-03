@@ -1,6 +1,6 @@
 /*
  * Stremio Theater - Core chunk replacement
- * Loads v5 stremio-core-web (0.69.1) WASM backend via external Worker
+ * Loads v5 stremio-core-web (0.69.2) WASM backend via external Worker
  * Legacy engine for TVs without wasm reference types: stremio-core-web (0.57.0)
  * Replaces the original inline worker with v5's worker.js + WASM binary
  *
@@ -113,7 +113,7 @@ function vidaaWasmFeatures() {
 }
 
             var ENGINES = {
-                modern: { url: 'v5-worker.js', version: '0.69.1' },
+                modern: { url: 'v5-worker.js', version: '0.69.2' },
                 legacy: { url: 'core-legacy/v5-worker.js', version: '0.57.0' }
             };
             // Newest localStorage schema the legacy engine can open (null =

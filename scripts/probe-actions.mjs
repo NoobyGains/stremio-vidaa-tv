@@ -153,7 +153,7 @@ const engine = await page.evaluate(() => window.__VIDAA_CORE_ENGINE__ || null);
 // shipped: true (the built app sends exactly this), 'modern'/'legacy' (sent
 // only on that engine), or false (reference shape the build no longer sends:
 // e.g. Theater's pristine bare PullUserFromAPI, replaced by the PR #40 chunk
-// edit with args {} — which BOTH engines, 0.57.0 and 0.69.1, require),
+// edit with args {} — which BOTH engines, 0.57.0 and 0.69.x, require),
 // known: a pre-existing bug, reported but not counted in the exit code (so
 // the probe gates NEW breakage), and build(env) -> action, evaluated IN THE PAGE so `args: undefined`
 // survives exactly as Theater's dispatchAction(name) produces it.

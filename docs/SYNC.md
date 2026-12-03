@@ -76,7 +76,7 @@ components are:
 
 | Component | Source | Current |
 |---|---|---|
-| Engine (modern) | `@stremio/stremio-core-web` on npm (MIT) | 0.69.1 (npm `latest`, synced 2026-12-02) |
+| Engine (modern) | `@stremio/stremio-core-web` on npm (MIT) | 0.69.2 (npm `latest`, synced 2026-12-03; see "Choosing the modern version") |
 | Engine (legacy, Chromium < 96) | `@stremio/stremio-core-web` on npm (MIT) | 0.57.0 — the newest build without wasm reference types; pinned, see [Two engines](#two-engines) |
 | Translations | [Stremio/stremio-translations](https://github.com/Stremio/stremio-translations) | master, synced 2026-10-08 |
 | WebTorrent trackers | [ngosang/trackerslist](https://github.com/ngosang/trackerslist) websocket list | master, synced 2026-10-07 |
@@ -86,7 +86,7 @@ components are:
 
 ```bash
 # 1. Engine (find the latest version at https://www.npmjs.com/package/@stremio/stremio-core-web)
-node scripts/sync-core.mjs --version 0.69.1
+node scripts/sync-core.mjs --version 0.69.2
 #    The legacy engine is synced separately and rarely (see "Two engines"):
 #    node scripts/sync-core.mjs --version 0.57.0 --legacy
 
@@ -136,11 +136,40 @@ find the newest version that works, and pin that in `UPSTREAM.lock.json`. Git
 history holds every predecessor — `git revert` the sync commit to roll back
 entirely.
 
-0.65.1 → 0.69.1 (2026-12-02) needed no new edit: every shipped action shape
+0.65.1 → 0.69.2 (2026-12-03) needed no new edit: every shipped action shape
 is accepted, a 0.65.1 profile (storage schema 25) migrates to 31 with settings
 and library intact, and the state change is additive apart from
-`player.audioPreference` / `subtitlePreference` / `videoScale`, which nothing
-reads.
+`player.audioPreference` / `subtitlePreference` / `videoScale` (0.66.0 moved
+those preferences into the streams bucket and removed the `Player`
+`AudioPreferenceChanged` / `SubtitlePreferenceChanged` / `VideoScaleChanged`
+actions; Theater 1.10.0 and the patches never send or read them). From 0.67.0
+the worker's `init` also takes `{platform, os, notificationTemplates}`;
+Theater passes only `{appVersion, shellVersion}`, and the core parses the
+missing info leniently (platform "unknown", no remote-config notifications,
+which Theater has no UI for), so nothing extra is passed on purpose.
+
+### Choosing the modern version
+
+Stremio's own web app (stremio-web v6.1.3, 2026-11-30) ships 0.68.0; 0.69.x
+is newer than anything Stremio ships. 0.69.2 was chosen over 0.68.0 because:
+
+- it is the first core that really skips invalid library items from the API
+  (stremio-core #1172: `#[serde_as]` sat after `#[derive]`, so `VecSkipError`
+  never applied). Every earlier core, 0.57.0 to 0.69.1 and the 0.68.0 that
+  stremio-web ships, shows an EMPTY library when the account holds one
+  malformed item (reproduced with the item from that PR's unit test; 0.69.2
+  shows the valid items);
+- the rest of 0.69.x is Supporter subtitle auto-sync, which only starts on a
+  `SupporterSubtitlesAutoSync` action Theater never sends.
+
+The one visible change: external subtitle ids in `player.subtitles` are now
+`<addon transportUrl>_<the addon's subtitle id>` instead of `..._<position>`.
+Addons should give unique ids (the addon protocol says so); one that repeats
+an id now yields two tracks with the same id. A subtitle choice remembered
+under the old id format is not matched once and falls back to the default.
+To go back to the conservative version: `node scripts/sync-core.mjs
+--version 0.68.0` and steps 4-5 (the legacy engine has the empty-library bug
+either way: no newer build without reference types exists).
 
 ## Two engines
 
@@ -198,7 +227,7 @@ without reference types: `node scripts/sync-core.mjs --version <x.y.z>
 --legacy`, `node scripts/build.mjs --update-lock`, `node
 scripts/probe-actions.mjs --core legacy`, `npx playwright test
 tests/core-engines.spec.js`. Theater's action shapes are accepted by 0.57.0
-exactly as by 0.69.1 (including `PullUserFromAPI` with `args: {}`), and
+exactly as by 0.69.2 (including `PullUserFromAPI` with `args: {}`), and
 nothing Theater or the patches read is missing from its state.
 
 **Real-browser check.** A Chromium 88 snapshot (Windows: chromium-browser-
