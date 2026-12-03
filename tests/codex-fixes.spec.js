@@ -293,6 +293,46 @@ test.describe('codex-8 · Mark Season Watched', () => {
   });
 });
 
+// ── codex-9 · the boot push survives a slow core ─────────────────────────
+function delayedCore() {
+  window.__mockDispatchLog = [];
+  var mock = {
+    getState: function (m) {
+      return Promise.resolve(m === 'ctx'
+        ? { profile: { settings: { streamingServerUrl: 'http://127.0.0.1:11470/' } } }
+        : null);
+    },
+    dispatch: function (a) { window.__mockDispatchLog.push(JSON.stringify(a)); return Promise.resolve(); },
+  };
+  // Truthy but unusable until __coreUp: the app does not start its own WASM
+  // core, and RT.coreUsable() (getState present) stays false.
+  var booting = {};
+  Object.defineProperty(window, 'core', {
+    configurable: true,
+    get: function () { return window.__coreUp ? mock : booting; },
+    set: function () {},
+  });
+}
+
+test.describe('codex-9 · configured server URL reaches a slow core', () => {
+  test('a core that becomes usable after the 10 s mirror fallback still gets the LAN URL', async ({ page }) => {
+    test.setTimeout(60000);
+    await page.route((u) => u.hostname === '192.168.1.50', (route) => route.abort()); // not the page URL's ?server=
+    await bootApp(page, {
+      core: 'none',
+      url: '/?server=http://192.168.1.50:11470#/',
+      init: [delayedCore],
+    });
+    await page.waitForTimeout(11000); // past the 10 s fallback
+    await page.evaluate(() => { window.__coreUp = true; });
+    await expect.poll(() => page.evaluate(() => window.__mockDispatchLog
+      .map((s) => JSON.parse(s))
+      .filter((d) => d.action === 'Ctx' && d.args && d.args.action === 'UpdateSettings')
+      .map((d) => d.args.args.streamingServerUrl)), { timeout: 5000 })
+      .toEqual(['http://192.168.1.50:11470']);
+  });
+});
+
 // ── codex-5 · LAN dev server path containment (node-only) ───────────────
 function freePort() {
   return new Promise((resolve, reject) => {
