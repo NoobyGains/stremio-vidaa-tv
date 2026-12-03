@@ -152,6 +152,36 @@
         return bytes >= 1073741824 ? (bytes / 1073741824).toFixed(2) + ' GB' : Math.round(bytes / 1048576) + ' MB';
     }
 
+    // Server stats fetch: ONE request in flight at a time (the 2 s Logs
+    // refresh and the 10 s history poll share it), and the deadline covers
+    // the BODY, not just the headers. RT.fetchTimeout's timer stops when the
+    // headers arrive, so a server that sent headers and then stalled left a
+    // hung r.json() — and a new request every tick, each holding one of the
+    // six HTTP/1.1 connections the browser allows to that host (the same
+    // host that serves the video). Aborting at the deadline frees it.
+    var statsInFlight = false;
+    function fetchStatsJson(url, ms) {
+        return new Promise(function(resolve, reject) {
+            var done = false;
+            var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+            var timer = setTimeout(function() {
+                if (ctrl) { try { ctrl.abort(); } catch (e) {} }
+                finish(false, new Error('timed out'));
+            }, ms);
+            function finish(ok, v) {
+                if (done) return;
+                done = true;
+                clearTimeout(timer);
+                if (ok) resolve(v); else reject(v);
+            }
+            try {
+                fetch(url, ctrl ? { signal: ctrl.signal } : undefined)
+                    .then(function(r) { return r.json(); })
+                    .then(function(j) { finish(true, j); }, function(e) { finish(false, e); });
+            } catch (e) { finish(false, e); }
+        });
+    }
+
     function collectStatus(cb) {
         if (!RT.inPlayer()) { cb(null); return; }
         var v = document.querySelector('video');
@@ -181,9 +211,21 @@
             var base = String(window.__STREMIO_SERVER_URL__ || '').replace(/\/+$/, '');
             var url = base + '/' + encodeURIComponent(s.infoHash)
                 + (s.fileIdx != null ? '/' + encodeURIComponent(s.fileIdx) : '') + '/stats.json';
+            if (statsInFlight) {
+                st.error = 'torrent stats still loading';
+                cb(st);
+                return;
+            }
+            statsInFlight = true;
             // The server answers 200 with a null body while the torrent is
             // not (or no longer) active. cb runs exactly once either way.
-            RT.fetchTimeout(url, 4000).then(function(r) { return r.json(); }).then(function(j) {
+            fetchStatsJson(url, 4000).then(function(j) {
+                statsInFlight = false;
+                return j;
+            }, function(e) {
+                statsInFlight = false;
+                throw e;
+            }).then(function(j) {
                 if (!j) {
                     st.error = 'torrent not active on the streaming server yet';
                     return;

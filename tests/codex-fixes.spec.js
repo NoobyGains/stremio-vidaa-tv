@@ -447,6 +447,54 @@ test.describe('codex-12 · modal text fields', () => {
   });
 });
 
+// ── codex-13 · a stalled stats body cannot pile up requests ──────────────
+test.describe('codex-13 · torrent stats fetch deadline', () => {
+  test('headers-then-stall: one request in flight, aborted at the deadline, status says timed out', async ({ page }) => {
+    test.setTimeout(60000);
+    let open = 0;
+    let maxOpen = 0;
+    let total = 0;
+    const server = http.createServer((req, res) => {
+      if (!/stats\.json/.test(req.url)) {
+        res.writeHead(404, { 'Access-Control-Allow-Origin': '*' });
+        res.end();
+        return;
+      }
+      total++;
+      open++;
+      maxOpen = Math.max(maxOpen, open);
+      res.on('close', () => { open--; }); // fires only when the client drops it
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+      res.write('{"downloadSpeed":'); // headers + a partial body, then nothing
+    });
+    await new Promise((res) => server.listen(0, '127.0.0.1', res));
+    const port = server.address().port;
+    try {
+      await bootApp(page, {
+        core: 'mock',
+        url: PLAYER_URL,
+        localStorage: { stremio_server_url: 'http://127.0.0.1:' + port },
+        mockCore: {
+          player: { selected: { stream: { infoHash: HASH, fileIdx: 0 } } },
+          streaming_server: { baseUrl: 'http://127.0.0.1:' + port + '/' },
+        },
+      });
+      await page.evaluate(() => window.__showVidaaLogs());
+      const modalText = () => page.evaluate(() => {
+        const m = document.querySelector('[data-vidaa-modal]');
+        return m ? m.textContent : '';
+      });
+      await expect.poll(modalText, { timeout: 8000 }).toMatch(/timed out/);
+      await page.waitForTimeout(3000); // two more 2 s refresh ticks
+      expect(total).toBeGreaterThanOrEqual(1);
+      expect(maxOpen).toBe(1);
+    } finally {
+      if (server.closeAllConnections) server.closeAllConnections();
+      server.close();
+    }
+  });
+});
+
 // ── codex-5 · LAN dev server path containment (node-only) ───────────────
 function freePort() {
   return new Promise((resolve, reject) => {
