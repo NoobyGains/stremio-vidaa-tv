@@ -375,6 +375,36 @@ test.describe('codex-10 · force transcode across the Home detour', () => {
   });
 });
 
+// ── codex-11 · Theater's alias key codes steer our modals ────────────────
+test.describe('codex-11 · modal key aliases', () => {
+  test('OK reported as 65376 activates the modal button; 29461 moves focus down; neither reaches the app', async ({ page }) => {
+    await bootApp(page, { core: 'none' });
+    const r = await page.evaluate(({ k, rec }) => {
+      eval('window.__key = ' + k);
+      eval('(' + rec + ')()');
+      const m = window.__createVidaaModal({ id: 'codex11', title: 'Codex 11' });
+      const a = document.createElement('button');
+      a.textContent = 'A';
+      a.style.display = 'block';
+      let clicks = 0;
+      a.onclick = function () { clicks++; };
+      const b = document.createElement('button');
+      b.textContent = 'B';
+      b.style.display = 'block';
+      m.body.appendChild(a);
+      m.body.appendChild(b);
+      a.focus();
+      window.__key(a, 65376);                       // Theater's alternate OK
+      const clicked = clicks;
+      window.__key(a, 29461);                       // Theater's alternate Down
+      return { clicked, focused: document.activeElement && document.activeElement.textContent, doc: window.__docKeys };
+    }, { k: key.toString(), rec: recordDocumentKeys.toString() });
+    expect(r.clicked).toBe(1);
+    expect(r.focused).toBe('B');
+    expect(r.doc).toEqual([]);
+  });
+});
+
 // ── codex-5 · LAN dev server path containment (node-only) ───────────────
 function freePort() {
   return new Promise((resolve, reject) => {

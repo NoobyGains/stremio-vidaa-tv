@@ -258,13 +258,21 @@
         }
     }
 
+    // Key name for a code from the dispatcher's map, so Theater's alias
+    // codes (kernel/keys.js) steer the modal exactly like the standard ones.
+    function keyIs(name, code) {
+        var c = window.__vidaaKeys.codes[name];
+        return Array.isArray(c) ? c.indexOf(code) !== -1 : c === code;
+    }
+
     if (window.__vidaaKeys) {
         window.__vidaaKeys.on(['left', 'right', 'up', 'down', 'enter'], function(e) {
             var modal = topModal();
             var active = document.activeElement;
             var inside = active && active !== document.body && modal.contains(active);
-            var dir = e.keyCode === 37 ? 'left' : e.keyCode === 39 ? 'right'
-                : e.keyCode === 38 ? 'up' : e.keyCode === 40 ? 'down' : 'enter';
+            var code = e.keyCode;
+            var dir = keyIs('left', code) ? 'left' : keyIs('right', code) ? 'right'
+                : keyIs('up', code) ? 'up' : keyIs('down', code) ? 'down' : 'enter';
 
             if (dir === 'enter') {
                 if (inside && isTextField(active)) return true; // let the field submit natively
