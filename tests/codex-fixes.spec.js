@@ -175,3 +175,61 @@ test.describe('codex-4 · config backup URL', () => {
   });
 });
 
+// ── codex-5 · LAN dev server path containment (node-only) ───────────────
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const s = net.createServer();
+    s.on('error', reject);
+    s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => resolve(p)); });
+  });
+}
+
+function httpGet(port, p) {
+  return new Promise((resolve) => {
+    const req = http.get({ host: '127.0.0.1', port, path: p }, (res) => {
+      let body = '';
+      res.on('data', (c) => { body += c; });
+      res.on('end', () => resolve({ status: res.statusCode, body }));
+    });
+    req.on('error', (e) => resolve({ status: 0, error: e.code || e.message }));
+    req.setTimeout(4000, () => req.destroy(new Error('timeout')));
+  });
+}
+
+async function withDevServer(fn) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'codex-devserver-'));
+  fs.mkdirSync(path.join(dir, 'app'));
+  fs.writeFileSync(path.join(dir, 'app', 'index.html'), '<html><head></head><body>codex-ok</body></html>');
+  fs.mkdirSync(path.join(dir, 'app-backup'));
+  fs.writeFileSync(path.join(dir, 'app-backup', 'secret.txt'), 'TOPSECRET');
+  const port = await freePort();
+  const proc = spawn(process.execPath, [path.join(REPO_ROOT, 'scripts', 'tv-dev-server.mjs'), '--dir', 'app', '--port', String(port)],
+    { cwd: dir, stdio: ['ignore', 'pipe', 'pipe'] });
+  let out = '';
+  proc.stdout.on('data', (d) => { out += d; });
+  proc.stderr.on('data', (d) => { out += d; });
+  try {
+    const t0 = Date.now();
+    while (!/Serving/.test(out)) {
+      if (proc.exitCode !== null || Date.now() - t0 > 10000) throw new Error('dev server did not start:\n' + out);
+      await new Promise((r) => setTimeout(r, 50));
+    }
+    await fn(port, () => out);
+  } finally {
+    if (proc.exitCode === null) proc.kill();
+    await new Promise((r) => setTimeout(r, 200));
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+test.describe('codex-5 · scripts/tv-dev-server.mjs containment', () => {
+  test('a sibling directory sharing the root prefix is not served', async () => {
+    await withDevServer(async (port) => {
+      expect((await httpGet(port, '/')).body).toContain('codex-ok');
+      const r = await httpGet(port, '/..%2fapp-backup%2fsecret.txt');
+      expect(r.body).not.toContain('TOPSECRET');
+      expect(r.status).toBe(403);
+    });
+  });
+});
+

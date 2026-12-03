@@ -109,6 +109,15 @@ function logLine(entry) {
     console.log(`[${entry.ip}] +${String(entry.t).padStart(6)}ms ${tag} ${entry.hash || ''} ${d}`.slice(0, 2000));
 }
 
+// Containment by path boundaries, not string prefix: with ROOT ".../app" a
+// prefix check also accepted ".../app-backup/..." (reachable through an
+// encoded slash, "/..%2fapp-backup%2fsecret").
+function insideRoot(file) {
+    const rel = path.relative(ROOT, file);
+    if (rel === '') return true;
+    return rel !== '..' && !rel.startsWith('..' + path.sep) && !path.isAbsolute(rel);
+}
+
 http.createServer((req, res) => {
     const url = new URL(req.url, 'http://x');
     if (req.method === 'POST' && url.pathname === '/__log') {
@@ -134,7 +143,7 @@ http.createServer((req, res) => {
         return;
     }
     const file = path.join(ROOT, rel);
-    if (!file.startsWith(ROOT)) { res.writeHead(403); res.end(); return; }
+    if (!insideRoot(file)) { res.writeHead(403); res.end(); return; }
     fs.readFile(file, (err, buf) => {
         if (err) {
             console.log(`[http] 404 ${req.url}`);
