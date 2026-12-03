@@ -147,3 +147,31 @@ test.describe('codex-2 · installer status sink', () => {
   });
 });
 
+// ── codex-4 · the log session never rides in a backup link ───────────────
+test.describe('codex-4 · config backup URL', () => {
+  test('a persisted failed-resource URL is not exported, and a ?cfg= link cannot plant one', async ({ page }) => {
+    await bootApp(page, { core: 'none' });
+    await page.evaluate(() =>
+      console.warn('Failed to load <video> https://x.download.real-debrid.com/d/SECRETTOKEN123/m.mkv'));
+    // Precondition: the log buffer persisted the warning (1 s debounce).
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('stremio_log_session') || ''), { timeout: 5000 })
+      .toContain('SECRETTOKEN123');
+
+    const cfg = await page.evaluate(() => {
+      const b64 = new URL(window.__exportVidaaConfigUrl()).searchParams.get('cfg');
+      return b64 ? decodeURIComponent(escape(atob(b64))) : '{}';
+    });
+    expect(cfg).not.toContain('SECRETTOKEN123');
+    expect(JSON.parse(cfg)).not.toHaveProperty('stremio_log_session');
+
+    const planted = await page.evaluate(() => {
+      const b64 = btoa(JSON.stringify({ stremio_log_session: 'PLANTED', stremio_quiet_player: 'true' }));
+      const n = window.__importVidaaConfig(b64);
+      return { n, v: localStorage.getItem('stremio_log_session'), quiet: localStorage.getItem('stremio_quiet_player') };
+    });
+    expect(planted.v).not.toBe('PLANTED');
+    expect(planted.n).toBe(1);          // ordinary settings still import
+    expect(planted.quiet).toBe('true');
+  });
+});
+
