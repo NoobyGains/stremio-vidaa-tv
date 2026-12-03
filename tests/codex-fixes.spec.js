@@ -644,3 +644,15 @@ test.describe('codex-5 · scripts/tv-dev-server.mjs containment', () => {
   });
 });
 
+// ── codex-20 · LAN dev server survives malformed URLs (node-only) ───────
+test.describe('codex-20 · scripts/tv-dev-server.mjs malformed requests', () => {
+  test('malformed percent-encoding gets 400 and the server keeps serving', async () => {
+    await withDevServer(async (port, output) => {
+      const bad = await httpGet(port, '/%E0%A4%A');
+      expect(bad.status).toBe(400);
+      const after = await httpGet(port, '/');
+      expect(after.status, output()).toBe(200);
+      expect(after.body).toContain('codex-ok');
+    });
+  });
+});

@@ -119,7 +119,17 @@ function insideRoot(file) {
 }
 
 http.createServer((req, res) => {
-    const url = new URL(req.url, 'http://x');
+    // Malformed request URLs (bad percent-encoding, an unparsable host) used
+    // to throw here, outside any handler — one bad request killed the server
+    // and every TV's logging session with it. Answer 400 instead.
+    let url, rel;
+    try {
+        url = new URL(req.url, 'http://x');
+        rel = decodeURIComponent(url.pathname);
+    } catch (e) {
+        console.log(`[http] 400 ${req.url} (${e.message})`);
+        res.writeHead(400); res.end('bad request'); return;
+    }
     if (req.method === 'POST' && url.pathname === '/__log') {
         let body = '';
         req.on('data', (c) => { body += c; if (body.length > 2e6) req.destroy(); });
@@ -132,7 +142,6 @@ http.createServer((req, res) => {
         });
         return;
     }
-    let rel = decodeURIComponent(url.pathname);
     if (rel.endsWith('/')) rel += 'index.html';
     if (STREMIO_SERVER && rel.endsWith('/index.html') && !url.searchParams.has('server')) {
         url.searchParams.set('server', STREMIO_SERVER);
