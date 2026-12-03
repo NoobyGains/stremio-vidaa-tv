@@ -28,13 +28,21 @@
       }
     },
     "core-web": {
-      "version": "0.65.1",
-      "origin": "@stremio/stremio-core-web@0.65.1 (https://www.npmjs.com/package/@stremio/stremio-core-web, MIT). v5-worker.js is the package worker.js bundled self-contained by scripts/sync-core.mjs (esbuild, wasm required as relative URL 'stremio_core_web_bg.wasm').",
-      "dir": "upstream/core-web/0.65.1",
+      "version": "0.69.1",
+      "origin": "@stremio/stremio-core-web@0.69.1 (https://www.npmjs.com/package/@stremio/stremio-core-web, MIT). v5-worker.js is the package worker.js bundled self-contained by scripts/sync-core.mjs (esbuild, wasm required as relative URL 'stremio_core_web_bg.wasm').",
+      "dir": "upstream/core-web/0.69.1",
       "files": {
-        "core-web/0.65.1/stremio_core_web_bg.wasm": "sha256:9c694b802b97308a6ba6c1915e6966463e11e2e34159c77d7823759f5ba13954",
-        "core-web/0.65.1/v5-worker.js": "sha256:32f0b348afb37a09a1dec4b62d9f57aa6ba2aec5aff3c4415d25867f17019150"
-      }
+        "core-web/0.69.1/stremio_core_web_bg.wasm": "sha256:820c131c599d89313754d3e920d9f4ee5de311e03cf890e53a4ee634e1df8f63",
+        "core-web/0.69.1/v5-worker.js": "sha256:6aa3845a93ef620bb8458eb844405417e6fe610359494e48adea7d6eaf8e22bd"
+      },
+      "wasmFeatures": [
+        "bulk-memory",
+        "multivalue",
+        "mutable-globals",
+        "nontrapping-fptoint",
+        "reference-types"
+      ],
+      "storageSchema": 31
     },
     "translations": {
       "version": "theater-1.10.0 wrappers + stremio-translations@2026-10-08",
@@ -102,6 +110,19 @@
         "vendor/webtorrent/3.0.21/sw.min.js": "sha256:9aa1f71d26b4d4eb51786baa575309ca550fdfd9c96842fe25a3b643f2173da2",
         "vendor/webtorrent/3.0.21/webtorrent.min.js": "sha256:c19c4e2c4a02938cca5f860e0950ecfbbae602f6f7c3b65330ec14569768d183"
       }
+    },
+    "core-web-legacy": {
+      "version": "0.57.0",
+      "dir": "upstream/core-web-legacy/0.57.0",
+      "origin": "@stremio/stremio-core-web@0.57.0 (https://www.npmjs.com/package/@stremio/stremio-core-web, MIT). v5-worker.js is the package worker.js bundled self-contained by scripts/sync-core.mjs (esbuild, wasm required as relative URL 'stremio_core_web_bg.wasm'). LEGACY engine for browsers without wasm reference types (Chromium < 96, issue #37); shipped as app/core-legacy/, picked at runtime by patches/custom/core.chunk.js.",
+      "wasmFeatures": [
+        "mutable-globals"
+      ],
+      "files": {
+        "core-web-legacy/0.57.0/stremio_core_web_bg.wasm": "sha256:b7b2effc52053f78436aebac299b5d51b5158a66355d918b2690c4dc9826238e",
+        "core-web-legacy/0.57.0/v5-worker.js": "sha256:f5dd5577f551bc3265816eb4d9c5137ec1483c6e875109a1c901a0dff09fc827"
+      },
+      "storageSchema": 22
     }
   }
 }
