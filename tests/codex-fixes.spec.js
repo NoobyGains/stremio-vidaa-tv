@@ -109,3 +109,41 @@ test.describe('codex-1 · WebTorrent async get()', () => {
   });
 });
 
+// ── codex-2 · installer status is text, never HTML ───────────────────────
+test.describe('codex-2 · installer status sink', () => {
+  test('Verify shows the registry URL as text and runs no markup', async ({ page }) => {
+    await page.route(/\/installer\/(index\.html)?$/, (route) =>
+      route.fulfill({ path: 'installer/index.html', contentType: 'text/html' }));
+    const payload = 'https://x.example/?a=<img src=x onerror="window.__pwned=1">';
+    await installFakeVidaa(page, {
+      registry: { AppInfo: [{ Id: 'stremio-vidaa', AppName: 'Stremio', URL: payload }] },
+    });
+    await page.goto('/installer/');
+    const r = await page.evaluate(async () => {
+      window.__verifyRegistryEntry();
+      await new Promise((res) => setTimeout(res, 300)); // let a broken <img> fire onerror
+      const el = document.getElementById('statusMsg');
+      return { imgs: el.querySelectorAll('img').length, text: el.textContent, pwned: window.__pwned === 1 };
+    });
+    expect(r.imgs).toBe(0);
+    expect(r.pwned).toBe(false);
+    expect(r.text).toContain('<img src=x onerror="window.__pwned=1">');
+
+    // The "working" spinner is still rendered (as an element).
+    const spinner = await page.evaluate(async () => {
+      let seen = false;
+      const mo = new MutationObserver((ms) => {
+        for (const m of ms) for (const n of m.addedNodes) {
+          if (n.nodeType === 1 && n.classList.contains('spinner')) seen = true;
+        }
+      });
+      mo.observe(document.getElementById('statusMsg'), { childList: true, subtree: true });
+      document.getElementById('btnInstall').click();
+      await new Promise((res) => setTimeout(res, 100));
+      mo.disconnect();
+      return seen;
+    });
+    expect(spinner).toBe(true);
+  });
+});
+
