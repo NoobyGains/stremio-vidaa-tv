@@ -1,4 +1,4 @@
-var CACHE_NAME = 'stremio-vidaa-v10-5e86894';
+var CACHE_NAME = 'stremio-vidaa-v10-44855fd';
 var CACHE_PREFIX = 'stremio-vidaa-';
 var ASSETS = [
   "./",
