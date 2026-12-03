@@ -156,7 +156,9 @@
     // (nearest element in the pressed direction), Up/Down scroll the
     // nearest scrollable area when nothing lies further that way, and OK
     // activates the focused button. The keys are suppressed so the app
-    // underneath never reacts. Text inputs keep Left/Right (caret) and OK.
+    // underneath never reacts. Editable text inputs keep Left/Right (caret)
+    // and OK natively, with propagation stopped so Theater still never
+    // sees them; read-only fields navigate like any other element.
     var FOCUSABLE = 'button, a[href], input, select, textarea, [tabindex="0"]';
 
     function topModal() {
@@ -265,6 +267,18 @@
         return Array.isArray(c) ? c.indexOf(code) !== -1 : c === code;
     }
 
+    // A key an editable field keeps: let it reach the field (its own
+    // listeners and the native caret/submit), then stop it on the way back
+    // up at the modal, before Theater's document-level listener. Stopping
+    // it here in the capture phase would also hide it from the field.
+    function keepInModal(modal, e) {
+        function stop(ev) {
+            modal.removeEventListener('keydown', stop, false);
+            if (ev === e) ev.stopPropagation();
+        }
+        modal.addEventListener('keydown', stop, false);
+    }
+
     if (window.__vidaaKeys) {
         window.__vidaaKeys.on(['left', 'right', 'up', 'down', 'enter'], function(e) {
             var modal = topModal();
@@ -273,13 +287,19 @@
             var code = e.keyCode;
             var dir = keyIs('left', code) ? 'left' : keyIs('right', code) ? 'right'
                 : keyIs('up', code) ? 'up' : keyIs('down', code) ? 'down' : 'enter';
+            // Only an EDITABLE field keeps OK and Left/Right for native
+            // editing (caret, submit). A read-only one (the Debug Blob and
+            // Playback textareas, focused on open) gets modal navigation: the
+            // old exemption let OK/Left/Right reach Theater's document
+            // listener, which acted on ITS selected node behind the modal.
+            var editable = inside && isTextField(active) && !active.readOnly && !active.disabled;
 
             if (dir === 'enter') {
-                if (inside && isTextField(active)) return true; // let the field submit natively
-                if (inside && typeof active.click === 'function') active.click();
+                if (editable) { keepInModal(modal, e); return true; } // native submit; Theater never sees it
+                if (inside && !isTextField(active) && typeof active.click === 'function') active.click();
                 return false;
             }
-            if (inside && isTextField(active) && (dir === 'left' || dir === 'right')) return true;
+            if (editable && (dir === 'left' || dir === 'right')) { keepInModal(modal, e); return true; }
 
             var items = visibleFocusables(modal);
             if (!inside) {

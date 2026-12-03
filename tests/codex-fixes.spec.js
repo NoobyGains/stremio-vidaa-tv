@@ -405,6 +405,48 @@ test.describe('codex-11 · modal key aliases', () => {
   });
 });
 
+// ── codex-12 · read-only vs editable fields in a modal ───────────────────
+test.describe('codex-12 · modal text fields', () => {
+  test('OK/Left on the read-only Debug Blob textarea never reach the app', async ({ page }) => {
+    await bootApp(page, { core: 'none' });
+    const r = await page.evaluate(({ k, rec }) => {
+      eval('window.__key = ' + k);
+      eval('(' + rec + ')()');
+      window.__showVidaaDiagnostics();
+      const ta = document.querySelector('[data-vidaa-modal] textarea');
+      ta.focus();
+      window.__key(ta, 13);
+      window.__key(ta, 37);
+      return { readOnly: ta.readOnly, doc: window.__docKeys, open: !!document.querySelector('[data-vidaa-modal]') };
+    }, { k: key.toString(), rec: recordDocumentKeys.toString() });
+    expect(r.readOnly).toBe(true);
+    expect(r.doc).toEqual([]);
+    expect(r.open).toBe(true);
+  });
+
+  test('an editable input keeps OK/Left natively (its own listeners run) while the app never sees them', async ({ page }) => {
+    await bootApp(page, { core: 'none' });
+    const r = await page.evaluate(({ k, rec }) => {
+      eval('window.__key = ' + k);
+      eval('(' + rec + ')()');
+      const m = window.__createVidaaModal({ id: 'codex12', title: 'Codex 12' });
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.value = 'abc';
+      const own = [];
+      input.addEventListener('keydown', function (e) { own.push(e.keyCode); });
+      m.body.appendChild(input);
+      input.focus();
+      const prevented = [window.__key(input, 37), window.__key(input, 13)];
+      return { own, prevented, doc: window.__docKeys, stillFocused: document.activeElement === input };
+    }, { k: key.toString(), rec: recordDocumentKeys.toString() });
+    expect(r.own).toEqual([37, 13]);
+    expect(r.prevented).toEqual([false, false]); // native caret / submit untouched
+    expect(r.doc).toEqual([]);
+    expect(r.stillFocused).toBe(true);
+  });
+});
+
 // ── codex-5 · LAN dev server path containment (node-only) ───────────────
 function freePort() {
   return new Promise((resolve, reject) => {
