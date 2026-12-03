@@ -1,4 +1,5 @@
-var CACHE_NAME = 'stremio-vidaa-v9-903e73c';
+var CACHE_NAME = 'stremio-vidaa-v10-5e86894';
+var CACHE_PREFIX = 'stremio-vidaa-';
 var ASSETS = [
   "./",
   "./PlusJakartaSans.ttf",
@@ -178,7 +179,9 @@ self.addEventListener('activate', function(e) {
   e.waitUntil(
     caches.keys().then(function(names) {
       return Promise.all(
-        names.filter(function(n) { return n !== CACHE_NAME; })
+        // Only delete OUR old caches. GitHub Pages project sites share one
+        // origin (<user>.github.io), so other apps' caches live here too.
+        names.filter(function(n) { return n !== CACHE_NAME && n.indexOf(CACHE_PREFIX) === 0; })
              .map(function(n) { return caches.delete(n); })
       );
     }).then(function() {

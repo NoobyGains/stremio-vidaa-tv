@@ -57,10 +57,10 @@
 /* head/platform/keyboard-fix.js */
 (function(){window.__STREMIO_PATCH_VERSION__=6;var L=1500,I=250,C=window.__vidaaRuntime;try{var c=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value");if(c&&c.set){var O=c.set,h=c.get,m=!1;Object.defineProperty(HTMLInputElement.prototype,"value",{get:h,set:function(e){var i=h.call(this);if(O.call(this,e),e!==i&&!m){m=!0;try{this.dispatchEvent(new Event("input",{bubbles:!0}))}catch(_){}m=!1}},configurable:!0})}}catch(e){}var t=null;window.__vidaaKeepTypingFocus=function(){return!!t&&document.activeElement===t};function k(e){return e.key==="Enter"||e.keyCode===13||e.key==="Select"}window.__vidaaBindTextField=function(e,i,_){function r(){var n=e.value;return n==null?"":String(n)}var l=r(),y=l,f=null,E=0,b=!1,w=!1,v=null,s=!1;function S(){return document.activeElement===e}function d(){f!==null&&(clearTimeout(f),f=null)}function o(n){if(d(),!s){var a=r();if(l=a,a!==y){S()&&(t=e),y=a;var u=E>0;E++,i.onChange&&i.onChange(a,u)}n&&i.onSubmit&&i.onSubmit!==i.onChange&&i.onSubmit(a)}}function M(){S()?(t=e,d(),f=setTimeout(function(){f=null,o(!1)},L)):o(!1)}function T(){if(!(b||s)){var n=r();n!==l&&(l=n,M())}}e.__vidaaSetFromApp=function(n){var a=r();b=!0;try{e.value=n}finally{b=!1}var u=r();y=u,u!==a&&(l=u,d())},e.addEventListener("input",T),e.addEventListener("change",function(){o(!1)}),e.addEventListener("keydown",function(n){k(n)&&o(!0)}),e.addEventListener("focus",function(){E=0}),e.addEventListener("blur",function(){o(!1),t===e&&(t=null)});function g(){s||(s=!0,d(),v!==null&&(clearInterval(v),v=null),t===e&&(t=null))}if(v=C.poll(function(){e.isConnected?(w=!0,T()):w&&g()},I),typeof _=="function")try{_(g)}catch(n){}}})();
     </script>
-    <script defer="defer" src="runtime.js?v=9"></script>
-    <script defer="defer" src="main.js?v=9"></script>
-    <script defer="defer" src="service.js?v=9"></script>
-    <script defer="defer" src="webOSTV.js?v=9"></script>
+    <script defer="defer" src="runtime.js?v=10"></script>
+    <script defer="defer" src="main.js?v=10"></script>
+    <script defer="defer" src="service.js?v=10"></script>
+    <script defer="defer" src="webOSTV.js?v=10"></script>
 </head>
 
 <body><noscript>You need to enable JavaScript to run this app.</noscript>
@@ -72,7 +72,7 @@
             <div id="splash-bar" style="width:0%;height:100%;background:#7b5bf5;border-radius:2px;transition:width 0.3s;"></div>
         </div>
     </div>
-    <div id="patch-version" style="position:fixed;bottom:4px;right:8px;color:rgba(255,255,255,0.3);font-size:10px;z-index:99999;pointer-events:none;">v9</div>
+    <div id="patch-version" style="position:fixed;bottom:4px;right:8px;color:rgba(255,255,255,0.3);font-size:10px;z-index:99999;pointer-events:none;">v10</div>
 </body>
 <!-- kernel (body region): the rest of the shared toolbox — inlines first. -->
 <script>
@@ -109,7 +109,7 @@
 </script>
 <script>
 /* head/platform/sw-register.js */
-window.__BUILD_COMMIT__="903e73c",(function(){if(!("serviceWorker"in navigator))return;var n=window.__vidaaRuntime.logger("sw");function t(){if((window.location.hash||"").indexOf("#/player/")===0){n("update installed \u2014 deferring refresh until playback ends");var e=function(){(window.location.hash||"").indexOf("#/player/")!==0&&(window.removeEventListener("hashchange",e),n("left player \u2014 refreshing for the new version"),setTimeout(function(){location.reload()},500))};window.addEventListener("hashchange",e);return}n("new version installed, refreshing..."),setTimeout(function(){location.reload()},1e3)}navigator.serviceWorker.register("./sw.js").then(function(e){e.addEventListener("updatefound",function(){var i=e.installing;i&&i.addEventListener("statechange",function(){i.state==="installed"&&navigator.serviceWorker.controller&&(i.postMessage("skipWaiting"),t())})})}).catch(function(e){n("service worker registration FAILED \u2014 offline cache and auto-update unavailable:",e&&e.message||e)})})();
+window.__BUILD_COMMIT__="5e86894",(function(){if(!("serviceWorker"in navigator))return;var n=window.__vidaaRuntime.logger("sw");function t(){if((window.location.hash||"").indexOf("#/player/")===0){n("update installed \u2014 deferring refresh until playback ends");var e=function(){(window.location.hash||"").indexOf("#/player/")!==0&&(window.removeEventListener("hashchange",e),n("left player \u2014 refreshing for the new version"),setTimeout(function(){location.reload()},500))};window.addEventListener("hashchange",e);return}n("new version installed, refreshing..."),setTimeout(function(){location.reload()},1e3)}navigator.serviceWorker.register("./sw.js").then(function(e){e.addEventListener("updatefound",function(){var i=e.installing;i&&i.addEventListener("statechange",function(){i.state==="installed"&&navigator.serviceWorker.controller&&(i.postMessage("skipWaiting"),t())})})}).catch(function(e){n("service worker registration FAILED \u2014 offline cache and auto-update unavailable:",e&&e.message||e)})})();
 </script>
 <script>
 /* head/player/dv-hdr-handling.js */
