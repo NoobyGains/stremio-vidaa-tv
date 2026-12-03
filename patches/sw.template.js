@@ -1,4 +1,5 @@
 var CACHE_NAME = '{{CACHE_NAME}}';
+var CACHE_PREFIX = 'stremio-vidaa-';
 var ASSETS = {{ASSETS}};
 
 // Two core engines ship (issue #37): the modern one at the root and a legacy
@@ -46,7 +47,9 @@ self.addEventListener('activate', function(e) {
   e.waitUntil(
     caches.keys().then(function(names) {
       return Promise.all(
-        names.filter(function(n) { return n !== CACHE_NAME; })
+        // Only delete OUR old caches. GitHub Pages project sites share one
+        // origin (<user>.github.io), so other apps' caches live here too.
+        names.filter(function(n) { return n !== CACHE_NAME && n.indexOf(CACHE_PREFIX) === 0; })
              .map(function(n) { return caches.delete(n); })
       );
     }).then(function() {

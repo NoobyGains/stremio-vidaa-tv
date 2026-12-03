@@ -217,6 +217,22 @@ test.describe('engine packaging', () => {
     for (const f of [...modernFiles, ...legacyFiles]) expect(noWasm).toContain(f);
   });
 
+  // Codex finding 3: GitHub Pages project sites share one origin, so the
+  // activate step must delete only OUR old caches, never another app's.
+  test('activation removes our old caches but leaves the caches of other apps alone', async ({ page }) => {
+    await page.goto('/empty.png'); // same origin, no service worker registered yet
+    await page.evaluate(async () => {
+      await (await caches.open('some-other-app-v1')).put('/x', new Response('keep me'));
+      await (await caches.open('stremio-vidaa-v1-0ld0ld0')).put('/y', new Response('stale'));
+    });
+    await bootApp(page);
+    await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 15000 });
+    await expect.poll(() => page.evaluate(() => caches.has('stremio-vidaa-v1-0ld0ld0'))).toBe(false);
+    expect(await page.evaluate(() => caches.has('some-other-app-v1'))).toBe(true);
+    const ours = await page.evaluate(async () => (await caches.keys()).filter((n) => n.indexOf('stremio-vidaa-') === 0));
+    expect(ours.length).toBe(1);
+  });
+
   test('a legacy device keeps working offline after it has loaded once', async ({ page, context }) => {
     await bootApp(page, { url: '/?core=legacy' }); // load 1: service worker installs + claims
     await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 15000 });

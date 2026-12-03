@@ -10,7 +10,7 @@
   <a href="https://noobygains.github.io/stremio-vidaa-tv/"><img src="https://img.shields.io/website?style=flat-square&label=Live%20Web%20App&logo=github&up_message=online&down_message=offline&url=https%3A%2F%2Fnoobygains.github.io%2Fstremio-vidaa-tv%2F" alt="Live Web App" /></a>
   <img src="https://img.shields.io/badge/Theater-v1.10.0-7b5bf5?style=flat-square" alt="Theater 1.10.0" />
   <img src="https://img.shields.io/badge/Core%20WASM-0.69.1%20(legacy%200.57.0)-00b4d8?style=flat-square" alt="Core Web 0.69.1, legacy 0.57.0" />
-  <img src="https://img.shields.io/badge/Patch%20Build-v9-f59e0b?style=flat-square" alt="Build v9" />
+  <img src="https://img.shields.io/badge/Patch%20Build-v10-f59e0b?style=flat-square" alt="Build v10" />
   <img src="https://img.shields.io/badge/Platform-VIDAA%20OS%20(Hisense%20%2F%20Toshiba)-22c55e?style=flat-square" alt="Platform VIDAA OS" />
   <a href="https://github.com/NoobyGains/stremio-vidaa-tv/stargazers"><img src="https://img.shields.io/github/stars/NoobyGains/stremio-vidaa-tv?style=flat-square&color=eab308" alt="GitHub Stars" /></a>
 </p>
