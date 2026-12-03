@@ -294,24 +294,51 @@
 
                 createOverlay();
 
-                // Check if torrent already added
-                var existing = client.get(magnetURI);
-                if (existing) {
-                    handleTorrent(existing, videoEl);
-                    return;
-                }
+                // Check if torrent already added. client.get() is ASYNC in
+                // the vendored 3.0.21 (`async get(torrentId)`): it returns a
+                // Promise, which is always truthy — the old sync check handed
+                // that Promise to handleTorrent(), which threw on
+                // `torrent.files.length`, so a fresh magnet never reached
+                // client.add(). Resolve the lookup first; a failed lookup
+                // falls through to add() (which reports a bad id itself).
+                var lookup;
+                try { lookup = client.get(magnetURI); } catch(e) { lookup = null; }
+                Promise.resolve(lookup).then(null, function(e) {
+                    log('client.get failed:', e && e.message);
+                    return null;
+                }).then(function(existing) {
+                    // Left the player (destroyClient) while the lookup ran.
+                    if (client.destroyed) return;
+                    if (existing) {
+                        if (existing.ready) {
+                            handleTorrent(existing, videoEl);
+                        } else {
+                            // Still fetching metadata: files[] is empty until
+                            // 'ready', so wait for it like add() does.
+                            activeTorrent = existing;
+                            armPeerStallWatchdog();
+                            existing.once('ready', function() { handleTorrent(existing, videoEl); });
+                        }
+                        return;
+                    }
 
-                // client.add returns the torrent synchronously — keep a
-                // reference so cleanup and the stall watchdog cover the
-                // metadata phase too, not just post-ready.
-                var torrent = client.add(magnetURI, {
-                    announce: TRACKERS,
-                    strategy: 'sequential'
-                }, function(t) {
-                    handleTorrent(t, videoEl);
+                    // client.add returns the torrent synchronously — keep a
+                    // reference so cleanup and the stall watchdog cover the
+                    // metadata phase too, not just post-ready.
+                    var torrent = client.add(magnetURI, {
+                        announce: TRACKERS,
+                        strategy: 'sequential'
+                    }, function(t) {
+                        handleTorrent(t, videoEl);
+                    });
+                    activeTorrent = torrent;
+                    armPeerStallWatchdog();
+                }).then(null, function(e) {
+                    log('Cannot start torrent:', e && e.message);
+                    var failEl = overlay.el();
+                    if (failEl) failEl.textContent = "Can't start this torrent";
+                    showHonestCard("Can't start this torrent in the TV browser. Try another source, or use debrid / a streaming server.");
                 });
-                activeTorrent = torrent;
-                armPeerStallWatchdog();
             });
         });
     }
