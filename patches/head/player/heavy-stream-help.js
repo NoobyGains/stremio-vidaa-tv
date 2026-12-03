@@ -48,26 +48,19 @@
         return false;
     }
 
-    // Direct-play finder (RT.core seam, P1.1): the real stream list is
-    // meta_details.addonStreams. getState is a Promise — the OLD code
-    // consumed it synchronously from the invalid 'streaming' field, so this
-    // finder always returned null and the card's one-tap switch never
+    // Direct-play finder (RT.core seam, P1.1): the stream list comes from
+    // the raw meta_details state's ready streams[].content lists (shared
+    // reader STR.fromMetaDetails — `addonStreams` is Theater's derived
+    // model, which the core never returns). getState is a Promise — the OLD
+    // code consumed it synchronously from the invalid 'streaming' field, so
+    // this finder always returned null and the card's one-tap switch never
     // worked. Now each call kicks off an async refresh and returns the last
     // cached pick synchronously (the card renders at stall time, after the
     // coordinator's window has kept the cache warm).
     var directPlayCache = null;
 
     function flattenStreams(state) {
-        var streams = [];
-        if (state && Array.isArray(state.addonStreams)) {
-            for (var g = 0; g < state.addonStreams.length; g++) {
-                var content = state.addonStreams[g] && state.addonStreams[g].content;
-                if (Array.isArray(content)) {
-                    for (var c = 0; c < content.length; c++) streams.push(content[c]);
-                }
-            }
-        }
-        return streams;
+        return STR.fromMetaDetails(state);
     }
 
     function pickDirectPlay(streams) {

@@ -211,6 +211,49 @@ test.describe('codex-4 · config backup URL', () => {
   });
 });
 
+// ── codex-7 · stream lists come from the raw streams[] Loadables ─────────
+test.describe('codex-7 · shared meta_details stream reader', () => {
+  test('Auto-Play picks the best stream from raw streams[].content and opens its deepLink', async ({ page }) => {
+    const streams = [
+      { name: 'Addon', title: 'Movie 720p x264', url: 'http://x/720.mp4', deepLinks: { player: '#/player/codex7-720' } },
+      { name: 'Addon', title: 'Movie 1080p x264 [RD+]', url: 'http://x/1080.mp4', deepLinks: { player: '#/player/codex7-best' } },
+    ];
+    await bootApp(page, {
+      core: 'mock',
+      url: '/#/',
+      localStorage: { stremio_autoplay_best: 'true' },
+      mockCore: {
+        meta_details: {
+          streams: [
+            { addon: { manifest: { id: 'slow' } }, content: { type: 'Loading' } },
+            { addon: { manifest: { id: 'fast' } }, content: { type: 'Ready', content: streams } },
+          ],
+        },
+      },
+    });
+    await page.evaluate(() => { window.location.hash = '#/detail/movie/tt1/tt1'; });
+    await page.waitForFunction(() => window.location.hash === '#/player/codex7-best', null, { timeout: 12000 });
+  });
+
+  test('the reader flattens ready raw lists, skips Loading/Err, and still accepts the derived shape', async ({ page }) => {
+    await bootApp(page, { core: 'none' });
+    const r = await page.evaluate(() => {
+      const S = window.__vidaaStreams;
+      const raw = S.fromMetaDetails({
+        streams: [
+          { addon: {}, content: { type: 'Ready', content: [{ url: 'a' }, { url: 'b' }] } },
+          { addon: {}, content: { type: 'Loading' } },
+          { addon: {}, content: { type: 'Err', content: { type: 'Other' } } },
+          { addon: {}, content: { type: 'Ready', content: [{ url: 'c' }] } },
+        ],
+      });
+      const derived = S.fromMetaDetails({ addonStreams: [{ addon: {}, content: { ready: [{ url: 'd' }] } }] });
+      return { raw: raw.map((s) => s.url), derived: derived.map((s) => s.url), empty: S.fromMetaDetails(null).length };
+    });
+    expect(r).toEqual({ raw: ['a', 'b', 'c'], derived: ['d'], empty: 0 });
+  });
+});
+
 // ── codex-5 · LAN dev server path containment (node-only) ───────────────
 function freePort() {
   return new Promise((resolve, reject) => {
