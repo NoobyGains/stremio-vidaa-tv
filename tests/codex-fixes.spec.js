@@ -254,6 +254,45 @@ test.describe('codex-7 · shared meta_details stream reader', () => {
   });
 });
 
+// ── codex-8 · Mark Season reads the raw metaItem and sends the tuple ─────
+test.describe('codex-8 · Mark Season Watched', () => {
+  test('dispatches MarkVideoAsWatched([{id, released}, true]) for each episode of the season', async ({ page }) => {
+    await bootApp(page, {
+      core: 'mock',
+      url: '/#/detail/series/tt999?season=2',
+      mockCore: {
+        meta_details: {
+          metaItem: {
+            addon: { manifest: { id: 'com.linvo.cinemeta' } },
+            content: {
+              type: 'Ready',
+              content: {
+                id: 'tt999',
+                type: 'series',
+                videos: [
+                  { id: 'tt999:1:1', season: 1, episode: 1, released: '2020-01-01T00:00:00.000Z' },
+                  { id: 'tt999:2:1', season: 2, episode: 1, released: '2021-01-01T00:00:00.000Z', title: 'E1' },
+                  { id: 'tt999:2:2', season: 2, episode: 2, released: '2021-01-08T00:00:00.000Z', title: 'E2' },
+                ],
+              },
+            },
+          },
+        },
+      },
+    });
+    const res = await page.evaluate(() => window.__markSeasonWatched());
+    expect(res).toEqual({ total: 2, ok: 2, fail: 0 });
+    const args = await page.evaluate(() => window.__mockDispatchLog
+      .map((s) => JSON.parse(s))
+      .filter((d) => d.action === 'MetaDetails' && d.args && d.args.action === 'MarkVideoAsWatched')
+      .map((d) => d.args.args));
+    expect(args).toEqual([
+      [{ id: 'tt999:2:1', released: '2021-01-01T00:00:00.000Z' }, true],
+      [{ id: 'tt999:2:2', released: '2021-01-08T00:00:00.000Z' }, true],
+    ]);
+  });
+});
+
 // ── codex-5 · LAN dev server path containment (node-only) ───────────────
 function freePort() {
   return new Promise((resolve, reject) => {

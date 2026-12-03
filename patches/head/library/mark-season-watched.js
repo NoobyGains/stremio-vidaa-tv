@@ -8,9 +8,8 @@
 // docs/PATCHES_VS_UPSTREAM.md §2.1):
 //   • Method 1 read getState('meta')/('detail') synchronously — invalid
 //     fields, and getState always returns a Promise. Now: one awaited
-//     getState('meta_details') (the real field) reading
-//     metaItem.ready.videos — the same shape the upstream episode
-//     switcher consumes.
+//     getState('meta_details') (the real field) reading the videos of the
+//     ready metaItem.content Loadable (raw core shape — see metaVideos).
 //   • Method 2 blind-clicked [class*="watched"/"check"/"mark"] elements —
 //     could trigger arbitrary controls. Deleted.
 //   • Method 3 dispatched Ctx → MarkAsWatched with the SERIES id — i.e.
@@ -61,6 +60,20 @@
         }, 2500);
     }
 
+    // Videos of the loaded meta item. RT.core returns the RAW core state
+    // (stremio-core-web serialize_meta_details, same in 0.57.0 / 0.65.1 /
+    // 0.69.1): metaItem = { addon, content: Loadable } and the item is
+    // metaItem.content.content once content.type === 'Ready'. `metaItem.ready`
+    // is Theater's DERIVED model (src/theater/main/models.js) — reading it from
+    // the core found nothing, so the button reported "nothing dispatched".
+    // The derived shape stays accepted.
+    function metaVideos(state) {
+        var mi = state && state.metaItem;
+        if (!mi) return null;
+        var item = (mi.content && mi.content.type === 'Ready') ? mi.content.content : mi.ready;
+        return (item && Array.isArray(item.videos)) ? item.videos : null;
+    }
+
     // The action, exposed for tests. Returns a Promise<{ total, ok, fail }>.
     // Marks every episode of the selected (or overridden) season.
     window.__markSeasonWatched = function(seasonOverride) {
@@ -71,8 +84,7 @@
                 return;
             }
             RT.core.getState('meta_details').then(function(state) {
-                var videos = state && state.metaItem && state.metaItem.ready
-                    && state.metaItem.ready.videos;
+                var videos = metaVideos(state);
                 if (!videos || !videos.length) {
                     resolve({ total: 0, ok: 0, fail: 0, error: 'no videos in meta_details' });
                     return;
@@ -80,7 +92,7 @@
                 var targets = [];
                 for (var i = 0; i < videos.length; i++) {
                     var v = videos[i];
-                    if (v && v.id && v.season === season) targets.push(v.id);
+                    if (v && v.id && v.season === season) targets.push(v);
                 }
                 if (!targets.length) {
                     resolve({ total: 0, ok: 0, fail: 0, error: 'season ' + season + ' has no episodes' });
@@ -91,18 +103,23 @@
                     if (res.ok + res.fail === res.total) resolve(res);
                 }
                 for (var j = 0; j < targets.length; j++) {
-                    (function(videoId) {
+                    (function(video) {
+                        // Core action MarkVideoAsWatched(Video, bool) is a
+                        // TUPLE: args = [video, watched] — exactly Theater's
+                        // own episode toggle (src/theater/main/models.js,
+                        // toggleVideoWatched). The old { id, isWatched }
+                        // object does not deserialize as that tuple.
                         RT.core.dispatch({
                             action: 'MetaDetails',
                             args: {
                                 action: 'MarkVideoAsWatched',
-                                args: { id: videoId, isWatched: true }
+                                args: [{ id: video.id, released: video.released }, true]
                             }
                         }, 'meta_details').then(function() {
                             res.ok++; settle();
                         }).catch(function(e) {
                             res.fail++;
-                            log('MarkVideoAsWatched rejected for', videoId, ':', (e && e.message) || e);
+                            log('MarkVideoAsWatched rejected for', video.id, ':', (e && e.message) || e);
                             settle();
                         });
                     })(targets[j]);
