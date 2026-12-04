@@ -206,7 +206,7 @@
             syncLegacyZoomKeys(get720pMode());
 
             // ?nozoom=1 URL param forces off
-            var params = new URLSearchParams(window.location.search);
+            var params = new URLSearchParams(RT.urlSettings() ? window.location.search : '');
             if (params.get('nozoom') === '1') {
                 set720pMode('off');
                 log('Zoom disabled via ?nozoom=1');

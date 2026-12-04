@@ -46,6 +46,15 @@
 
     var RT = {};
 
+    // Whether a link may change settings through URL parameters (?server=,
+    // ?cfg=, ?sysfont=, ?nozoom=). 'on' by default — the installer and the
+    // config-backup link rely on it. A self-hosted build made with
+    // VIDAA_URL_SETTINGS=off stamps 'off' here (scripts/build.mjs), so a
+    // crafted link cannot redirect the streaming server or plant settings;
+    // everything is then set in Settings only. (Idea from caladodani's fork.)
+    window.__BUILD_URL_SETTINGS__ = 'on';
+    RT.urlSettings = function() { return window.__BUILD_URL_SETTINGS__ !== 'off'; };
+
     // ── logger ────────────────────────────────────────────────────────
     // One factory replaces the per-patch log() helpers and the inline
     // console.log('[prefix] …') calls: uniform '[vidaa:name]' provenance so

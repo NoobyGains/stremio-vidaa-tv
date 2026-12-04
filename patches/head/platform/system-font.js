@@ -36,7 +36,7 @@
     }
 
     try {
-        var params = new URLSearchParams(window.location.search);
+        var params = new URLSearchParams(RT.urlSettings() ? window.location.search : '');
         if (params.get('sysfont') === '1') {
             RT.store.set(LS_KEY, true);
         } else if (params.get('sysfont') === '0') {

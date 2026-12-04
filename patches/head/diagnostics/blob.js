@@ -165,7 +165,7 @@
     // Auto-import ?cfg= on startup ONLY when present in location.search
     try {
         var cfgMatch = /[?&]cfg=([^&#]+)/.exec(window.location.search || '');
-        if (cfgMatch && cfgMatch[1]) {
+        if (cfgMatch && cfgMatch[1] && RT.urlSettings()) {
             var importedCount = window.__importVidaaConfig(decodeURIComponent(cfgMatch[1]));
             if (importedCount > 0 && window.__showVidaaToast) {
                 setTimeout(function() {

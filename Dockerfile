@@ -8,7 +8,9 @@ COPY package.json package-lock.json ./
 RUN npm ci --no-fund --no-audit
 
 COPY . .
-RUN node scripts/build.mjs
+# Set to "off" to ignore URL parameters that change settings (see README, Method 4).
+ARG VIDAA_URL_SETTINGS=on
+RUN VIDAA_URL_SETTINGS=$VIDAA_URL_SETTINGS node scripts/build.mjs
 
 EXPOSE 8000
 CMD ["npx", "serve", "app", "-l", "8000", "--no-clipboard"]
