@@ -285,6 +285,21 @@
         });
     }
 
+    // The keypad on its own, for other modules that need a PIN typed on the
+    // remote (profile PINs). opts: title, note, onPin(pin), onCancel().
+    window.__vidaaPinPad = {
+        ask: function(opts) {
+            openKeypad({
+                kind: 'ask', title: opts.title, note: opts.note, cancellable: true,
+                onCancel: opts.onCancel,
+                onSubmit: function(pin) {
+                    setTimeout(function() { opts.onPin(pin); }, 0);
+                    return true;
+                }
+            });
+        }
+    };
+
     window.__vidaaAppLock = {
         hasPin: hasPin,
         isOpen: function() { return !!ui; },

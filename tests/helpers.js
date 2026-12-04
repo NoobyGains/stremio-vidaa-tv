@@ -381,7 +381,9 @@ const USER = {
 /**
  * Boot to the home board: the REAL core, signed in against a route-mocked
  * api.strem.io, with Cinemeta catalogs mocked so two rows render.
- * `opts` is passed on to bootApp (localStorage, init).
+ * `opts` is passed on to bootApp (localStorage, init). opts.api(method, body)
+ * may answer an api.strem.io call itself (return the full response body, or
+ * undefined to fall through); opts.other(url) likewise for any other host.
  */
 async function bootHome(page, opts) {
   const json = (body) => ({
@@ -399,12 +401,20 @@ async function bootHome(page, opts) {
       if (url.hostname === 'api.strem.io') {
         const method = url.pathname.split('/api/')[1] || '';
         let result = { success: true };
+        let body = {};
+        try { body = JSON.parse(route.request().postData() || '{}'); } catch (e) {}
+        const custom = opts && opts.api ? opts.api(method, body) : undefined;
+        if (custom !== undefined) { await route.fulfill(json(custom)); return; }
         if (method === 'loginWithToken') result = { authKey: 'dpad-test-key', user: USER };
         else if (method === 'getUser') result = USER;
         else if (method === 'addonCollectionGet') result = { addons: state.addons, lastModified: USER.lastModified };
         else if (method === 'datastoreGet' || method === 'datastoreMeta') result = [];
         await route.fulfill(json({ result }));
         return;
+      }
+      if (opts && opts.other) {
+        const answer = opts.other(url);
+        if (answer !== undefined) { await route.fulfill(json(answer)); return; }
       }
       if (url.hostname === 'v3-cinemeta.strem.io') {
         const type = /\/series\//.test(url.pathname) ? 'series' : 'movie';
@@ -472,6 +482,7 @@ async function startSubtitleEngine(page) {
 }
 
 module.exports = {
+  HOME_USER: USER,
   startSubtitleEngine,
   bootHome,
   bootApp,

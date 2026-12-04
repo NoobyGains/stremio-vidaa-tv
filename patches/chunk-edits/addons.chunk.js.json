@@ -1,0 +1,11 @@
+{
+  "chunk": "addons.chunk.js",
+  "description": "Surgical edits to the pristine Theater 1.10.0 addons.chunk.js.",
+  "ops": [
+    {
+      "note": "Addons screen: a second button that opens this build's addon manager (patches/head/library/addon-manager.js).",
+      "find": "get label(){return n(\"STREMIO_TV_ADDONS_SYNC_ADDONS\")},autoFocus:!0,onPress:c})]",
+      "replace": "get label(){return n(\"STREMIO_TV_ADDONS_SYNC_ADDONS\")},autoFocus:!0,onPress:c}),(0,a.a0)(o.$n,{icon:\"addons\",label:\"Manage addons\",onPress:()=>{window.__vidaaAddonManager&&window.__vidaaAddonManager.open()}})]"
+    }
+  ]
+}
