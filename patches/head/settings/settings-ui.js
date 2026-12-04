@@ -152,6 +152,8 @@
             'mark-season-toggle',
             '@720p-mode',
             'video-fit-mode',
+            'color-theme',
+            'home-spotlight-toggle',
             'system-font-toggle',
             'webtorrent-toggle',
             'low-memory-toggle',

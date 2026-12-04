@@ -366,7 +366,75 @@ async function waitForServerToast(page, timeout = 12000) {
   return page.evaluate(() => document.getElementById('dv-server-toast').textContent || '');
 }
 
+const USER = {
+  _id: 'u-dpad-test',
+  email: 'dpad-test@example.com',
+  fbId: null,
+  avatar: null,
+  lastModified: '2026-01-01T00:00:00.000Z',
+  dateRegistered: '2026-01-01T00:00:00.000Z',
+  premium_expire: null,
+  parent_id: null,
+  gdpr_consent: { tos: true, privacy: true, marketing: false, from: 'web' },
+};
+
+/**
+ * Boot to the home board: the REAL core, signed in against a route-mocked
+ * api.strem.io, with Cinemeta catalogs mocked so two rows render.
+ * `opts` is passed on to bootApp (localStorage, init).
+ */
+async function bootHome(page, opts) {
+  const json = (body) => ({
+    status: 200,
+    contentType: 'application/json',
+    headers: { 'Access-Control-Allow-Origin': '*' },
+    body: JSON.stringify(body),
+  });
+  const state = { addons: [] };
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.route(
+    (url) => url.hostname !== 'localhost',
+    async (route) => {
+      const url = new URL(route.request().url());
+      if (url.hostname === 'api.strem.io') {
+        const method = url.pathname.split('/api/')[1] || '';
+        let result = { success: true };
+        if (method === 'loginWithToken') result = { authKey: 'dpad-test-key', user: USER };
+        else if (method === 'getUser') result = USER;
+        else if (method === 'addonCollectionGet') result = { addons: state.addons, lastModified: USER.lastModified };
+        else if (method === 'datastoreGet' || method === 'datastoreMeta') result = [];
+        await route.fulfill(json({ result }));
+        return;
+      }
+      if (url.hostname === 'v3-cinemeta.strem.io') {
+        const type = /\/series\//.test(url.pathname) ? 'series' : 'movie';
+        const metas = [];
+        for (let i = 1; i <= 12; i++) metas.push({ id: 'tt' + type.length + '00000' + i, type, name: 'Mock ' + type + ' ' + i });
+        await route.fulfill(json({ metas }));
+        return;
+      }
+      await route.abort();
+    }
+  );
+
+  await bootApp(page, Object.assign({}, opts || {}, { core: 'real', url: '/' }));
+  state.addons = await page.evaluate(async () => (await window.core.getState('ctx')).profile.addons);
+  await page.evaluate(() => window.core.dispatch(
+    { action: 'Ctx', args: { action: 'Authenticate', args: { type: 'LoginWithToken', token: 'dpad-test-token' } } },
+    'ctx'
+  ));
+  await page.waitForFunction(() => location.hash.indexOf('#/home') === 0, null, { timeout: 15000 });
+  // Two catalog rows rendered, and one item focused.
+  await page.waitForFunction(
+    () => !!document.querySelector('[focused="true"]') &&
+      Array.from(document.querySelectorAll('[nav-area]')).filter((a) => a.querySelectorAll('[nav-id],[focused]').length > 3).length >= 2,
+    null,
+    { timeout: 20000 }
+  );
+}
+
 module.exports = {
+  bootHome,
   bootApp,
   installServerMock,
   installMockCore,

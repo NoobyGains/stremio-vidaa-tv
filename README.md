@@ -61,7 +61,7 @@ One address serves every TV. Each TV checks what its browser can run when the ap
 
 If you own a **Hisense Laser Projector** (`PX3-Pro`, `PX1-Pro`, `PX1HE`, `M2 Pro`, `Smart Mini C2`, `C2 Pro`, `C2 Ultra`) or **VIDAA Smart TV**, you already know the problem: the official *Stremio Lite* app in the VIDAA store is crippled, buffers after 30 seconds, and blocks community addons — while standard TV sideload guides silently fail on projector firmware.
 
-This project takes Stremio's latest **Theater `1.10.0`** TV interface and **`@stremio/stremio-core-web@0.69.4`** Rust/WASM engine, and pairs them with a purpose-built **59-module VIDAA patch layer** engineered specifically for Hisense projectors and TVs. Older TVs whose browser cannot run that engine (Chromium below 96, e.g. VIDAA U6 on Chromium 88, [issue #37](https://github.com/NoobyGains/stremio-vidaa-tv/issues/37)) are detected automatically and get the newest engine they can run, **`0.57.0`** (see [docs/SYNC.md](docs/SYNC.md#two-engines)):
+This project takes Stremio's latest **Theater `1.10.0`** TV interface and **`@stremio/stremio-core-web@0.69.4`** Rust/WASM engine, and pairs them with a purpose-built **61-module VIDAA patch layer** engineered specifically for Hisense projectors and TVs. Older TVs whose browser cannot run that engine (Chromium below 96, e.g. VIDAA U6 on Chromium 88, [issue #37](https://github.com/NoobyGains/stremio-vidaa-tv/issues/37)) are detected automatically and get the newest engine they can run, **`0.57.0`** (see [docs/SYNC.md](docs/SYNC.md#two-engines)):
 
 | Capability | Official VIDAA Store (*Stremio Lite*) | ✨ **Stremio for Projectors &amp; VIDAA (This Build)** |
 | :--- | :---: | :--- |
@@ -176,6 +176,8 @@ Every customization lives in **Settings ▸ Vidaa TV** and can be toggled indivi
 | **Audio Sync (`Shift+[` / `Shift+]`) &amp; Stereo Downmix** | Web Audio API `DelayNode` (0–500 ms) to fix soundbar lip-sync drift, plus an opt-in surround-to-stereo downmixer with dialogue boost. |
 | **720p Viewport Zoom Correction** | Automatically corrects clipped 1080p UI layouts on VIDAA projectors/TVs that report a 720p WebView viewport (`Auto`, `UI Only`, `UI + Player`, `Off`). Other small viewports (seen on VIDAA U5) are scaled to fit as well. |
 | **Video Fit (`Green` then `Blue`)** | Cycles **Fit / Crop to fill / Stretch** in the player to remove black bars on 21:9 films or 4:3 shows. Also in *Settings ▸ Vidaa TV ▸ Video Fit*; the choice is remembered. |
+| **Colour Themes** | *Settings ▸ Vidaa TV ▸ Colour Theme* recolours the app: Stremio Purple (default), Ocean Blue, Forest Green, Crimson, Amber or Pure Black. This build's own palette switcher; it does not depend on a Stremio subscription. |
+| **Home Spotlight** | Opt-in. When the home screen is left idle, the preview area steps through titles from the top catalog; `OK` opens the one on show, any other key returns to the focused item. |
 | **50 Interface Languages + Opt-In System Font** | Fixes Theater `1.10.0`'s non-reactive `interfaceLanguage` getter so all 50 languages load immediately, and provides an opt-in **System Font (Fix Text Spacing)** toggle for firmware (`P0218`) with broken webfont kerning. |
 
 </details>
