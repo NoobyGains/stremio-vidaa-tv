@@ -433,7 +433,46 @@ async function bootHome(page, opts) {
   );
 }
 
+// webpack module id of withHTMLSubtitles in Theater 1.10.0's video.chunk.js.
+const WITH_HTML_SUBTITLES = 6373;
+
+/**
+ * Build Theater's real HTML-subtitles engine (taken from the built video
+ * chunk) around a fake video; state lives on window.__sub.
+ */
+async function startSubtitleEngine(page) {
+  await page.addScriptTag({ url: '/video.chunk.js' });
+  await page.evaluate((moduleId) => {
+    let req = null;
+    window.webpackChunkstremio_theater.push([[Symbol('test')], {}, (r) => { req = r; }]);
+    const withHTMLSubtitles = req(moduleId);
+    function FakeVideo() {
+      const handlers = {};
+      window.__sub.emitInner = (name, ...args) => (handlers[name] || []).forEach((h) => h(...args));
+      this.on = (name, h) => { (handlers[name] = handlers[name] || []).push(h); };
+      this.dispatch = () => {};
+    }
+    FakeVideo.canPlayStream = () => Promise.resolve(true);
+    FakeVideo.manifest = { name: 'FakeVideo', external: false, props: ['time'], commands: [], events: ['propValue', 'propChanged', 'error'] };
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    window.__sub = { container, events: [] };
+    const Video = withHTMLSubtitles(FakeVideo);
+    const video = new Video({ containerElement: container });
+    video.on('error', (e) => window.__sub.events.push('error:' + (e && e.message)));
+    video.on('extraSubtitlesTrackLoaded', () => window.__sub.events.push('loaded'));
+    video.on('propValue', (name, value) => { if (name === 'extraSubtitlesTracks') window.__sub.tracks = value; });
+    window.__sub.video = video;
+    window.__sub.setTime = (ms) => window.__sub.emitInner('propChanged', 'time', ms);
+    // Count rebuilds of the cue container.
+    window.__sub.mutations = 0;
+    new MutationObserver((list) => { window.__sub.mutations += list.length; })
+      .observe(container, { childList: true, subtree: true });
+  }, WITH_HTML_SUBTITLES);
+}
+
 module.exports = {
+  startSubtitleEngine,
   bootHome,
   bootApp,
   installServerMock,

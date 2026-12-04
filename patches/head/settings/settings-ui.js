@@ -154,6 +154,8 @@
             'video-fit-mode',
             'color-theme',
             'home-spotlight-toggle',
+            'app-lock-pin',
+            'app-lock-timeout',
             'system-font-toggle',
             'webtorrent-toggle',
             'low-memory-toggle',

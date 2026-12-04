@@ -61,7 +61,7 @@ One address serves every TV. Each TV checks what its browser can run when the ap
 
 If you own a **Hisense Laser Projector** (`PX3-Pro`, `PX1-Pro`, `PX1HE`, `M2 Pro`, `Smart Mini C2`, `C2 Pro`, `C2 Ultra`) or **VIDAA Smart TV**, you already know the problem: the official *Stremio Lite* app in the VIDAA store is crippled, buffers after 30 seconds, and blocks community addons — while standard TV sideload guides silently fail on projector firmware.
 
-This project takes Stremio's latest **Theater `1.10.0`** TV interface and **`@stremio/stremio-core-web@0.69.4`** Rust/WASM engine, and pairs them with a purpose-built **61-module VIDAA patch layer** engineered specifically for Hisense projectors and TVs. Older TVs whose browser cannot run that engine (Chromium below 96, e.g. VIDAA U6 on Chromium 88, [issue #37](https://github.com/NoobyGains/stremio-vidaa-tv/issues/37)) are detected automatically and get the newest engine they can run, **`0.57.0`** (see [docs/SYNC.md](docs/SYNC.md#two-engines)):
+This project takes Stremio's latest **Theater `1.10.0`** TV interface and **`@stremio/stremio-core-web@0.69.4`** Rust/WASM engine, and pairs them with a purpose-built **63-module VIDAA patch layer** engineered specifically for Hisense projectors and TVs. Older TVs whose browser cannot run that engine (Chromium below 96, e.g. VIDAA U6 on Chromium 88, [issue #37](https://github.com/NoobyGains/stremio-vidaa-tv/issues/37)) are detected automatically and get the newest engine they can run, **`0.57.0`** (see [docs/SYNC.md](docs/SYNC.md#two-engines)):
 
 | Capability | Official VIDAA Store (*Stremio Lite*) | ✨ **Stremio for Projectors &amp; VIDAA (This Build)** |
 | :--- | :---: | :--- |
@@ -178,6 +178,8 @@ Every customization lives in **Settings ▸ Vidaa TV** and can be toggled indivi
 | **Video Fit (`Green` then `Blue`)** | Cycles **Fit / Crop to fill / Stretch** in the player to remove black bars on 21:9 films or 4:3 shows. Also in *Settings ▸ Vidaa TV ▸ Video Fit*; the choice is remembered. |
 | **Colour Themes** | *Settings ▸ Vidaa TV ▸ Colour Theme* recolours the app: Stremio Purple (default), Ocean Blue, Forest Green, Crimson, Amber or Pure Black. This build's own palette switcher; it does not depend on a Stremio subscription. |
 | **Home Spotlight** | Opt-in. When the home screen is left idle, the preview area steps through titles from the top catalog; `OK` opens the one on show, any other key returns to the focused item. |
+| **App Lock** | *Settings ▸ Vidaa TV ▸ App Lock* sets a 4-digit PIN asked when the app starts and, optionally, after 15 minutes to 2 hours idle (never during playback). A deterrent kept on this TV, not account security; *Forgot* on the lock screen signs out and clears the app's data. |
+| **Subtitle tap-to-sync (`Red` then `Blue`)** | For addon subtitles that run early or late: press when a line starts being spoken and the nearest line (within 10 s) moves to that moment. Sets the player's own subtitle delay, so the stepper can fine-tune it. |
 | **50 Interface Languages + Opt-In System Font** | Fixes Theater `1.10.0`'s non-reactive `interfaceLanguage` getter so all 50 languages load immediately, and provides an opt-in **System Font (Fix Text Spacing)** toggle for firmware (`P0218`) with broken webfont kerning. |
 
 </details>
@@ -230,6 +232,7 @@ Measured by live hardware scanning and real 4K playback on a Hisense laser proje
 | 🟡 **Yellow** | **Hand off stream to Native VIDAA Player** (with backgrounding verification) |
 | 🔵 **Blue** | **Force Transcode** current stream to H.264 via your Streaming Server |
 | 🟢 **Green** then 🔵 **Blue** *(within 1.5s)* | Cycle **Video Fit**: Fit / Crop to fill / Stretch |
+| 🔴 **Red** then 🔵 **Blue** *(within 1.5s)* | **Sync subtitles** to the line being spoken |
 | **Info / Display** | Toggle Stream Stats / Stream Info |
 | **`[`** / **`]`** | Shift **Embedded Subtitles** earlier / later (±25 ms steps) |
 | **`Shift + [`** / **`Shift + ]`** | Adjust **Audio Delay** − / + (±25 ms steps, 0–500 ms) |

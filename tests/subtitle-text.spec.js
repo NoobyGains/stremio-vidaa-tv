@@ -9,10 +9,7 @@
 // so the fetch -> decode -> convert -> parse -> render path that runs on the
 // TV runs here. Assertions are on the rendered cue DOM.
 const { test, expect } = require('@playwright/test');
-const { bootApp } = require('./helpers');
-
-// webpack module id of withHTMLSubtitles in Theater 1.10.0's video.chunk.js.
-const WITH_HTML_SUBTITLES = 6373;
+const { bootApp, startSubtitleEngine: startEngine } = require('./helpers');
 
 // "Привет, мир" in Windows-1251, "Γειά" in Windows-1253, "你好" in GBK.
 const CP1251_HELLO = [0xCF, 0xF0, 0xE8, 0xE2, 0xE5, 0xF2, 0x2C, 0x20, 0xEC, 0xE8, 0xF0];
@@ -25,38 +22,6 @@ const srt = (lineBytes) => Buffer.from([
   ...lineBytes,
   ...ascii('\r\n\r\n2\r\n00:00:05,000 --> 00:00:08,000\r\n{\\an8}<i>Top line</i>{\\i0}\r\n'),
 ]);
-
-/** Build the engine around a fake video; returns nothing, state lives on window.__sub. */
-async function startEngine(page) {
-  await page.addScriptTag({ url: '/video.chunk.js' });
-  await page.evaluate((moduleId) => {
-    let req = null;
-    window.webpackChunkstremio_theater.push([[Symbol('test')], {}, (r) => { req = r; }]);
-    const withHTMLSubtitles = req(moduleId);
-    function FakeVideo() {
-      const handlers = {};
-      window.__sub.emitInner = (name, ...args) => (handlers[name] || []).forEach((h) => h(...args));
-      this.on = (name, h) => { (handlers[name] = handlers[name] || []).push(h); };
-      this.dispatch = () => {};
-    }
-    FakeVideo.canPlayStream = () => Promise.resolve(true);
-    FakeVideo.manifest = { name: 'FakeVideo', external: false, props: ['time'], commands: [], events: ['propValue', 'propChanged', 'error'] };
-    const container = document.createElement('div');
-    document.body.appendChild(container);
-    window.__sub = { container, events: [] };
-    const Video = withHTMLSubtitles(FakeVideo);
-    const video = new Video({ containerElement: container });
-    video.on('error', (e) => window.__sub.events.push('error:' + (e && e.message)));
-    video.on('extraSubtitlesTrackLoaded', () => window.__sub.events.push('loaded'));
-    video.on('propValue', (name, value) => { if (name === 'extraSubtitlesTracks') window.__sub.tracks = value; });
-    window.__sub.video = video;
-    window.__sub.setTime = (ms) => window.__sub.emitInner('propChanged', 'time', ms);
-    // Count rebuilds of the cue container.
-    window.__sub.mutations = 0;
-    new MutationObserver((list) => { window.__sub.mutations += list.length; })
-      .observe(container, { childList: true, subtree: true });
-  }, WITH_HTML_SUBTITLES);
-}
 
 const cueText = (page) => page.evaluate(() => window.__sub.container.textContent);
 

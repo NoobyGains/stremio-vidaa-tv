@@ -51,6 +51,11 @@
       "note": "Subtitle menu, external tracks: keep the language code on the menu option.",
       "find": "k(S()).map((({id:e,label:r,group:o,tag:i})=>({label:r,group:o,tag:i,selected:()=>e===T(),",
       "replace": "k(S()).map((({id:e,lang:_vl,label:r,group:o,tag:i})=>({lang:_vl,label:r,group:o,tag:i,selected:()=>e===T(),"
+    },
+    {
+      "note": "Subtitle tap-to-sync (patches/head/subtitles/tap-sync.js): expose the player's own subtitle-delay setter.",
+      "find": "dn=e=>{C.setProp(\"extraSubtitlesDelay\",e)}",
+      "replace": "dn=window.__vidaaSetExtraSubDelay=e=>{C.setProp(\"extraSubtitlesDelay\",e)}"
     }
   ],
   "fixTrailingNewline": "ensure"

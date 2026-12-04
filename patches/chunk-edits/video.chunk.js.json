@@ -55,7 +55,7 @@
     {
       "note": "HTML subtitles: the cue container was emptied and rebuilt on every time update (several times a second), which makes the text flicker on a slow TV. Build the cues first and leave the DOM alone when neither the visible cues nor the style settings changed.",
       "find": "function I(){for(;h.hasChildNodes();)h.removeChild(h.lastChild);null!==g&&null!==f.time&&isFinite(f.time)&&(h.style.bottom=E+\"%\",h.style.opacity=L,u.render(g,f.time-T).forEach((function(e){",
-      "replace": "function I(){var _vn=null!==g&&null!==f.time&&isFinite(f.time)?u.render(g,f.time-T):null,_vs=null===_vn?\"\":_vn.map((function(e){return e.innerHTML})).join(\"\\u0001\")+\"\\u0002\"+[b,E,S,A,k,L,window.screen720p].join(\"|\");if(h.__vidaaCueSig===_vs)return;for(h.__vidaaCueSig=_vs;h.hasChildNodes();)h.removeChild(h.lastChild);null!==_vn&&(h.style.bottom=E+\"%\",h.style.opacity=L,_vn.forEach((function(e){"
+      "replace": "function I(){window.__vidaaSubState={cues:g,delay:T,time:f.time};var _vn=null!==g&&null!==f.time&&isFinite(f.time)?u.render(g,f.time-T):null,_vs=null===_vn?\"\":_vn.map((function(e){return e.innerHTML})).join(\"\\u0001\")+\"\\u0002\"+[b,E,S,A,k,L,window.screen720p].join(\"|\");if(h.__vidaaCueSig===_vs)return;for(h.__vidaaCueSig=_vs;h.hasChildNodes();)h.removeChild(h.lastChild);null!==_vn&&(h.style.bottom=E+\"%\",h.style.opacity=L,_vn.forEach((function(e){"
     },
     {
       "note": "HTML subtitles: a subtitle listed on the stream itself (stream.subtitles) needs string id, lang and label or the engine silently drops it, and addons often send only url and lang. Default the missing fields so the track is offered.",
