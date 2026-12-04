@@ -52,8 +52,9 @@ scripts/build.mjs          assembles app/ from the above; enforces the lock;
                            minifies the patch layer at inline time (esbuild,
                            ES5 target, output-only — patches/ sources stay
                            readable; --no-minify for debugging builds)
-app/                       build output — this is what gets deployed (committed;
-                           CI rebuilds it on deploy). The legacy engine ships in
+app/                       build output — this is what gets deployed (not
+                           committed; CI builds it on deploy, `npm run build`
+                           builds it locally). The legacy engine ships in
                            app/core-legacy/
 ```
 
@@ -121,7 +122,7 @@ node scripts/probe-actions.mjs --diff old.json new.json  # verdict + state-shape
 #    on/off/size/language · Yellow key native-player handoff · settings toggles
 #    (Vidaa TV category) · diagnostics panel (Green+Red) · exit button
 
-# 7. Commit; CI re-runs the suite and deploys app/ to the gh-pages branch.
+# 7. Commit (app/ is git-ignored); CI re-runs the suite, then builds and deploys app/.
 ```
 
 ### If the new engine breaks the old UI
@@ -339,8 +340,9 @@ through the service worker.
 - **Engine**: `@stremio/stremio-core-web` from npm; `sync-core.mjs` bundles the
   package's CommonJS worker into a self-contained classic worker with esbuild
   (both engines; the wasm is the package's, byte-for-byte).
-- **Deployment**: GitHub Actions builds `app/` and force-pushes it to the
-  `gh-pages` branch; GitHub Pages serves that branch.
+- **Deployment**: on every push to `gh-pages`, GitHub Actions runs the test
+  suite, builds `app/` and publishes it to GitHub Pages as an artifact (`app/`
+  is never committed). Pull requests run the test suite only.
 
 ## Release channels (stable and beta)
 

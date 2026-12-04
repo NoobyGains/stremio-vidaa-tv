@@ -235,7 +235,7 @@ Upstream Stremio files, the ES5 patch layer, the readable `src/` tree and the bu
 
 ```text
 stremio-vidaa-tv/
-├── app/                     # Built deployable web app (published to GitHub Pages via Actions)
+├── app/                     # Build output (not committed; `npm run build` creates it, Actions deploys it)
 ├── src/                     # Deconstructed, human-readable multi-line source tree:
 │   ├── theater/             #   • Theater 1.10.0 (307 main.js modules + route chunks)
 │   ├── video/               #   • Stremio Video (72 modules: VidaaVideo, HTMLVideo, HLS, etc.)
@@ -291,4 +291,4 @@ We never ship placebo toggles or unverified claims:
 - **[Stremio](https://github.com/Stremio)** — Official Stremio Theater UI &amp; `stremio-core-web` engine
 - **[weinzii/vidaa-edge](https://github.com/weinzii/vidaa-edge)** — VIDAA OS API reverse-engineering &amp; `websdk/Appinfo.json` registry technique
 - **[Empi9245/Sidee](https://github.com/Empi9245/Sidee)** — PIN-paired VIDAA launcher installer
-- Licensed under [GPLv2](https://github.com/user-attachments/files/19851539/LICENSE.md). Unofficial community-maintained project; not affiliated with Smart Code OOD / Stremio.
+- Licensed under [GPLv2](LICENSE). Unofficial community-maintained project; not affiliated with Smart Code OOD / Stremio.

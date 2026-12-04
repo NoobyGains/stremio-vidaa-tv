@@ -5,3 +5,4 @@ playwright-report/
 __pycache__/
 tmp-rebaseline/
 logs/
+app/

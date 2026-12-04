@@ -2,8 +2,8 @@
   "name": "stremio-vidaa-tv",
   "version": "1.0.0",
   "siteVersion": 10,
-  "description": "<p align=\"center\">\r   <img src=\"logo.png\" alt=\"Stremio\" width=\"120\" />\r </p>",
-  "main": "main.js",
+  "description": "VIDAA TV-adapted build of Stremio Web v5 for Hisense smart TVs and projectors",
+  "private": true,
   "scripts": {
     "build": "node scripts/build.mjs",
     "build:src": "node scripts/build.mjs --from-src",
@@ -17,7 +17,7 @@
   },
   "keywords": [],
   "author": "",
-  "license": "ISC",
+  "license": "GPL-2.0-only",
   "type": "commonjs",
   "bugs": {
     "url": "https://github.com/NoobyGains/stremio-vidaa-tv/issues"
