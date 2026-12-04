@@ -31,6 +31,7 @@
 
         return {
             build: window.__BUILD_COMMIT__ || null,
+            channel: window.__BUILD_CHANNEL__ || null,
             patchVersion: window.__STREMIO_PATCH_VERSION__ || null,
             href: window.location.href,
             origin: window.location.origin,
@@ -242,6 +243,7 @@
 
         var diag = {
             build: window.__BUILD_COMMIT__ || null,
+            channel: window.__BUILD_CHANNEL__ || null,
             patchVersion: window.__STREMIO_PATCH_VERSION__ || null,
             timestamp: new Date().toISOString(),
             href: window.location.href,

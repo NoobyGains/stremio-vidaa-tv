@@ -1,5 +1,8 @@
 var CACHE_NAME = '{{CACHE_NAME}}';
-var CACHE_PREFIX = 'stremio-vidaa-';
+// Per release channel: 'stremio-vidaa-v' (stable) or 'stremio-vidaa-<channel>-v'.
+// Stable and beta sites share one github.io origin, so neither may delete
+// the other's cache.
+var CACHE_PREFIX = '{{CACHE_PREFIX}}';
 var ASSETS = {{ASSETS}};
 
 // Two core engines ship (issue #37): the modern one at the root and a legacy

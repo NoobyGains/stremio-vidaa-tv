@@ -1,5 +1,8 @@
-var CACHE_NAME = 'stremio-vidaa-v10-9b86429';
-var CACHE_PREFIX = 'stremio-vidaa-';
+var CACHE_NAME = 'stremio-vidaa-v10-81d0486';
+// Per release channel: 'stremio-vidaa-v' (stable) or 'stremio-vidaa-<channel>-v'.
+// Stable and beta sites share one github.io origin, so neither may delete
+// the other's cache.
+var CACHE_PREFIX = 'stremio-vidaa-v';
 var ASSETS = [
   "./",
   "./PlusJakartaSans.ttf",

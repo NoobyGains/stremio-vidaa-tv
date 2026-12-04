@@ -224,12 +224,16 @@ test.describe('engine packaging', () => {
     await page.evaluate(async () => {
       await (await caches.open('some-other-app-v1')).put('/x', new Response('keep me'));
       await (await caches.open('stremio-vidaa-v1-0ld0ld0')).put('/y', new Response('stale'));
+      // The beta channel is a second site on the same origin: its cache must survive too.
+      await (await caches.open('stremio-vidaa-beta-v10-abc1234')).put('/z', new Response('beta'));
     });
     await bootApp(page);
     await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 15000 });
     await expect.poll(() => page.evaluate(() => caches.has('stremio-vidaa-v1-0ld0ld0'))).toBe(false);
     expect(await page.evaluate(() => caches.has('some-other-app-v1'))).toBe(true);
-    const ours = await page.evaluate(async () => (await caches.keys()).filter((n) => n.indexOf('stremio-vidaa-') === 0));
+    expect(await page.evaluate(() => caches.has('stremio-vidaa-beta-v10-abc1234'))).toBe(true);
+    expect(await page.evaluate(() => window.__BUILD_CHANNEL__)).toBe('stable');
+    const ours = await page.evaluate(async () => (await caches.keys()).filter((n) => n.indexOf('stremio-vidaa-v') === 0));
     expect(ours.length).toBe(1);
   });
 

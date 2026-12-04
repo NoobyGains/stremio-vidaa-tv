@@ -341,3 +341,17 @@ through the service worker.
   (both engines; the wasm is the package's, byte-for-byte).
 - **Deployment**: GitHub Actions builds `app/` and force-pushes it to the
   `gh-pages` branch; GitHub Pages serves that branch.
+
+## Release channels (stable and beta)
+
+Two sites are built from the same code:
+
+| Channel | Repository | Address |
+|---|---|---|
+| stable | `NoobyGains/stremio-vidaa-tv` (branch `gh-pages`) | `noobygains.github.io/stremio-vidaa-tv/` |
+| beta | `NoobyGains/stremio-vidaa-tv-beta` (branch `gh-pages`) | `noobygains.github.io/stremio-vidaa-tv-beta/` |
+
+- The deploy workflow passes the repository variable `VIDAA_CHANNEL` to `scripts/build.mjs` (unset means `stable`; the beta repo sets `beta`). The build stamps it as `window.__BUILD_CHANNEL__` (shown in the Debug Blob) and into the service-worker cache names (`stremio-vidaa-v…` for stable, `stremio-vidaa-beta-v…` for beta). Both sites share one `github.io` origin and so one Cache Storage; the separate prefixes stop either site deleting the other's cache.
+- **Send a change to beta:** `git push https://github.com/NoobyGains/stremio-vidaa-tv-beta.git <branch>:gh-pages` (add `--force` when the branch was rebuilt). The push deploys it.
+- **Promote beta to stable:** open a pull request from the same branch into `gh-pages` of the main repo and merge it.
+- **Shared saved data:** both sites also share localStorage on a TV, including the core's profile. If beta carries a core with a newer storage schema than stable, a TV that has opened beta cannot go back to stable until stable has that schema too (or its browser data is cleared). The README tells users to pick one channel per TV.
