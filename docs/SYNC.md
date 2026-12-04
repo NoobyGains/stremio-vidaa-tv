@@ -77,7 +77,7 @@ components are:
 
 | Component | Source | Current |
 |---|---|---|
-| Engine (modern) | `@stremio/stremio-core-web` on npm (MIT) | 0.69.2 (npm `latest`, synced 2026-12-03; see "Choosing the modern version") |
+| Engine (modern) | `@stremio/stremio-core-web` on npm (MIT) | 0.69.4 (npm `latest`, synced 2026-12-04; see "Choosing the modern version") |
 | Engine (legacy, Chromium < 96) | `@stremio/stremio-core-web` on npm (MIT) | 0.57.0 — the newest build without wasm reference types; pinned, see [Two engines](#two-engines) |
 | Translations | [Stremio/stremio-translations](https://github.com/Stremio/stremio-translations) | master, synced 2026-10-08 |
 | WebTorrent trackers | [ngosang/trackerslist](https://github.com/ngosang/trackerslist) websocket list | master, synced 2026-10-07 |
@@ -87,7 +87,7 @@ components are:
 
 ```bash
 # 1. Engine (find the latest version at https://www.npmjs.com/package/@stremio/stremio-core-web)
-node scripts/sync-core.mjs --version 0.69.2
+node scripts/sync-core.mjs --version 0.69.4
 #    The legacy engine is synced separately and rarely (see "Two engines"):
 #    node scripts/sync-core.mjs --version 0.57.0 --legacy
 
@@ -149,12 +149,18 @@ Theater passes only `{appVersion, shellVersion}`, and the core parses the
 missing info leniently (platform "unknown", no remote-config notifications,
 which Theater has no UI for), so nothing extra is passed on purpose.
 
+0.69.2 → 0.69.4 (2026-12-04) needed no edit either: the storage schema stays
+31 and `probe-actions.mjs` accepts every shipped shape. The two releases only
+persist two more settings (the player clock, stremio-core #1169; "hide other
+subtitle languages", #1090), neither of which Theater 1.10.0 has UI for.
+
 ### Choosing the modern version
 
 Stremio's own web app (stremio-web v6.1.3, 2026-11-30) ships 0.68.0; 0.69.x
-is newer than anything Stremio ships. 0.69.2 was chosen over 0.68.0 because:
+is newer than anything Stremio ships. 0.69.x (now 0.69.4) was chosen over
+0.68.0 because:
 
-- it is the first core that really skips invalid library items from the API
+- 0.69.2 is the first core that really skips invalid library items from the API
   (stremio-core #1172: `#[serde_as]` sat after `#[derive]`, so `VecSkipError`
   never applied). Every earlier core, 0.57.0 to 0.69.1 and the 0.68.0 that
   stremio-web ships, shows an EMPTY library when the account holds one

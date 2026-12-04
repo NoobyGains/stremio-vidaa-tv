@@ -61,7 +61,7 @@ One address serves every TV. Each TV checks what its browser can run when the ap
 
 If you own a **Hisense Laser Projector** (`PX3-Pro`, `PX1-Pro`, `PX1HE`, `M2 Pro`, `Smart Mini C2`, `C2 Pro`, `C2 Ultra`) or **VIDAA Smart TV**, you already know the problem: the official *Stremio Lite* app in the VIDAA store is crippled, buffers after 30 seconds, and blocks community addons — while standard TV sideload guides silently fail on projector firmware.
 
-This project takes Stremio's latest **Theater `1.10.0`** TV interface and **`@stremio/stremio-core-web@0.69.2`** Rust/WASM engine, and pairs them with a purpose-built **55-module VIDAA patch layer** engineered specifically for Hisense projectors and TVs. Older TVs whose browser cannot run that engine (Chromium below 96, e.g. VIDAA U6 on Chromium 88, [issue #37](https://github.com/NoobyGains/stremio-vidaa-tv/issues/37)) are detected automatically and get the newest engine they can run, **`0.57.0`** (see [docs/SYNC.md](docs/SYNC.md#two-engines)):
+This project takes Stremio's latest **Theater `1.10.0`** TV interface and **`@stremio/stremio-core-web@0.69.4`** Rust/WASM engine, and pairs them with a purpose-built **55-module VIDAA patch layer** engineered specifically for Hisense projectors and TVs. Older TVs whose browser cannot run that engine (Chromium below 96, e.g. VIDAA U6 on Chromium 88, [issue #37](https://github.com/NoobyGains/stremio-vidaa-tv/issues/37)) are detected automatically and get the newest engine they can run, **`0.57.0`** (see [docs/SYNC.md](docs/SYNC.md#two-engines)):
 
 | Capability | Official VIDAA Store (*Stremio Lite*) | ✨ **Stremio for Projectors &amp; VIDAA (This Build)** |
 | :--- | :---: | :--- |
@@ -239,7 +239,7 @@ stremio-vidaa-tv/
 ├── src/                     # Deconstructed, human-readable multi-line source tree:
 │   ├── theater/             #   • Theater 1.10.0 (307 main.js modules + route chunks)
 │   ├── video/               #   • Stremio Video (72 modules: VidaaVideo, HTMLVideo, HLS, etc.)
-│   └── core/                #   • @stremio/stremio-core-web 0.69.2 worker & WASM bridge (modern engine)
+│   └── core/                #   • @stremio/stremio-core-web 0.69.4 worker & WASM bridge (modern engine)
 ├── patches/                 # VIDAA patch layer (our source of truth):
 │   ├── head/kernel/         #   • 13 shared kernel modules (runtime, core seam, keys, DOM, UI, etc.)
 │   ├── head/<domain>/       #   • 42 feature patches (player, audio, subtitles, settings, etc.)
