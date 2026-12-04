@@ -146,7 +146,10 @@ Every customization lives in **Settings ▸ Vidaa TV** and can be toggled indivi
 | **Opt-In Stream Compatibility Badges** | Enable **Stream Compatibility Badges** in *Settings ▸ Vidaa TV* to tag stream cards with `⚠ MP4-DV (Prefer MKV)`, `⚠ AV1 (Needs Server)` / `✓ AV1 (Server Transcode)`, `✓ MKV HDR/DV`, and `⚠ Heavy Remux (>25GB)` before pressing play. |
 | **Direct HLS (`.m3u8`) Bypass** | Bypasses Stremio Video's local streaming-server `canPlayStream` probe for direct `.m3u8` URLs so live TV and HTTP HLS addon streams play immediately without a streaming server. |
 | **Auto-Play Best Stream** | Opt-in toggle that scores available streams by resolution, debrid cache status (`[RD+]`, `[AD+]`, `[PM+]`), codec, file size sweet-spot, and seed count, launching the winner automatically. |
+| **Opt-In Stream Filter** | Three toggles in *Settings ▸ Vidaa TV* leave streams out of the list: **Hide AV1 Streams**, **Hide Dolby Vision MP4 Streams** and **Hide Cinema Recordings** (CAM / Telesync). Auto-Play skips them too. If a filter would hide every stream of a title, nothing is hidden. |
 | **Playback Memory &amp; Next-Episode Prefetch** | Remembers your playback speed and volume across sessions (only from real user changes) and warms the server cache for the next episode while you watch. |
+| **Track Memory Within a Series** | The audio or subtitle language you pick in the player (or subtitles off) is used for the next episodes of the same series, instead of falling back to the default languages. The subtitle menu lists your preferred language first. Toggle: **Remember Tracks Within a Series**. |
+| **Smarter D-pad Navigation** | Fixes Theater's focus picking (wrong distances for up/down/left, far-but-aligned items winning over near ones, stale positions after a dialog opens), so buttons in dialogs and irregular layouts can be reached. |
 
 </details>
 
@@ -169,6 +172,7 @@ Every customization lives in **Settings ▸ Vidaa TV** and can be toggled indivi
 | :--- | :--- |
 | **Embedded Subtitle Delay (`[` / `]`)** | Shifts subtitles muxed *inside* MKV/MP4 containers in ±25 ms steps — filling a gap the official app doesn't cover. |
 | **Full Subtitle Filenames** | Intercepts addon subtitle responses so the picker displays full release/group filenames instead of truncated language labels. |
+| **Subtitle Text Fixes** | External subtitle files in legacy encodings (Windows-1251 Cyrillic, Windows-1253 Greek, GBK Chinese and others) are decoded by the track's language instead of showing `�` characters; ASS tags such as `{\an8}` are no longer shown as text; subtitles no longer flicker on slow TVs; addon subtitles that only carry a URL and a language are listed. |
 | **Audio Sync (`Shift+[` / `Shift+]`) &amp; Stereo Downmix** | Web Audio API `DelayNode` (0–500 ms) to fix soundbar lip-sync drift, plus an opt-in surround-to-stereo downmixer with dialogue boost. |
 | **720p Viewport Zoom Correction** | Automatically corrects clipped 1080p UI layouts on VIDAA projectors/TVs that report a 720p WebView viewport (`Auto`, `UI Only`, `UI + Player`, `Off`). Other small viewports (seen on VIDAA U5) are scaled to fit as well. |
 | **Video Fit (`Green` then `Blue`)** | Cycles **Fit / Crop to fill / Stretch** in the player to remove black bars on 21:9 films or 4:3 shows. Also in *Settings ▸ Vidaa TV ▸ Video Fit*; the choice is remembered. |
@@ -295,4 +299,5 @@ We never ship placebo toggles or unverified claims:
 - **[Stremio](https://github.com/Stremio)** — Official Stremio Theater UI &amp; `stremio-core-web` engine
 - **[weinzii/vidaa-edge](https://github.com/weinzii/vidaa-edge)** — VIDAA OS API reverse-engineering &amp; `websdk/Appinfo.json` registry technique
 - **[Empi9245/Sidee](https://github.com/Empi9245/Sidee)** — PIN-paired VIDAA launcher installer
+- **Fork authors** whose fixes were taken back into this build: [Jhinnz4](https://github.com/Jhinnz4) (D-pad navigation), [nova1O1](https://github.com/nova1O1) (video fit), [k3kosz](https://github.com/k3kosz) (VIDAA U5 viewport), [caladodani](https://github.com/caladodani) (self-hosting hardening), [yashiels](https://github.com/yashiels) and [strike-zero](https://github.com/strike-zero) (core 0.57.0 for Chromium 88)
 - Licensed under [GPLv2](LICENSE). Unofficial community-maintained project; not affiliated with Smart Code OOD / Stremio.
