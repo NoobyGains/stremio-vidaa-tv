@@ -40,7 +40,10 @@
 
     var FIELDS = [
         'ctx', 'board', 'continue_watching_preview', 'discover', 'library',
-        'meta_details', 'player', 'search', 'streaming_server', 'auth_link'
+        'meta_details', 'player', 'search', 'streaming_server', 'auth_link',
+        // In the engine but not used by Theater's own screens; the modern
+        // engine only (the legacy one rejects it).
+        'profiles_manager'
     ];
 
     function assertField(field) {
@@ -104,7 +107,27 @@
         }, delay);
     }
 
+    // Engine events (AddonInstalled, ProfileSwitched, Error, ...) for
+    // RT.core.onEvent subscribers: fn(eventName, args).
+    var eventSubs = [];
+    function fanoutEvent(ev) {
+        if (!ev || ev.name !== 'CoreEvent' || !ev.args || typeof ev.args.event !== 'string') return;
+        for (var i = 0; i < eventSubs.length; i++) {
+            try { eventSubs[i](ev.args.event, ev.args.args || {}); } catch (e) {
+                log.error('onEvent subscriber failed:', (e && e.message) || e);
+            }
+        }
+    }
+    function onEvent(fn) {
+        eventSubs.push(fn);
+        return function off() {
+            var i = eventSubs.indexOf(fn);
+            if (i !== -1) eventSubs.splice(i, 1);
+        };
+    }
+
     function fanout(ev) {
+        fanoutEvent(ev);
         if (!ev || ev.name !== 'NewState') return;
         var hint = (ev.args && typeof ev.args.model === 'string') ? ev.args.model : null;
         for (var i = 0; i < subs.length; i++) schedule(subs[i], hint);
@@ -137,7 +160,8 @@
         fields: FIELDS.slice(),
         getState: getState,
         dispatch: dispatch,
-        onState: onState
+        onState: onState,
+        onEvent: onEvent
     };
 
     log('core seam ready');
