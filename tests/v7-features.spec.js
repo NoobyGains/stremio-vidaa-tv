@@ -441,8 +441,9 @@ test.describe('720p zoom detection', () => {
     await page.setViewportSize({ width: 1536, height: 864 });
     await bootApp(page, { core: 'none', init: [() => { window.Hisense_GetFirmWareVersion = () => 'mock-fw'; }] });
 
-    await expect.poll(() => page.evaluate(() => window.screen720p), { timeout: 8000 }).toBe(true);
-    expect(await page.evaluate(() => document.body.style.zoom)).toBe('80%');
+    await expect.poll(() => page.evaluate(() => document.body.style.zoom), { timeout: 8000 }).toBe('80%');
+    // Theater's own 720p flag (65% maths, 1.538x subtitles) stays off.
+    expect(await page.evaluate(() => window.screen720p)).toBe(false);
   });
 
   test('a 1080p-wide VIDAA viewport that only lost height is not zoomed', async ({ page }) => {

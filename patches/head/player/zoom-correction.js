@@ -11,6 +11,8 @@
         // The Theater layout is designed for 1920x1080.
         var DESIGN_WIDTH = 1920;
         var DESIGN_HEIGHT = 1080;
+        // Set by auto-detect for a small viewport that is not 720p.
+        var smallViewport = false;
         var VALID_MODES = {
             'auto': true,
             'ui-only': true,
@@ -77,7 +79,7 @@
             var mode = get720pMode();
             if (mode === 'off') return false;
             if (mode === 'ui-only' || mode === 'ui-and-player') return true;
-            return !!window.screen720p;
+            return !!window.screen720p || smallViewport;
         }
 
         function shouldZoomPlayerRoute() {
@@ -227,9 +229,13 @@
                         // 1080p browser that only loses height to its own
                         // address bar keeps the unscaled layout.
                         var fit = smallViewportScale(window.innerWidth, window.innerHeight);
+                        // Deliberately NOT window.screen720p: that is
+                        // Theater's own flag and switches on CSS and maths
+                        // built for exactly 65% (1.538x subtitles, "-720p"
+                        // classes).
                         if (fit) {
                             UI_ZOOM_SCALE = fit;
-                            window.screen720p = true;
+                            smallViewport = true;
                             log('Small viewport ' + window.innerWidth + 'x' + window.innerHeight + ', UI zoom ' + fit);
                         }
                     }
