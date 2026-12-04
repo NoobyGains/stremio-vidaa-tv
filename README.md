@@ -61,7 +61,7 @@ One address serves every TV. Each TV checks what its browser can run when the ap
 
 If you own a **Hisense Laser Projector** (`PX3-Pro`, `PX1-Pro`, `PX1HE`, `M2 Pro`, `Smart Mini C2`, `C2 Pro`, `C2 Ultra`) or **VIDAA Smart TV**, you already know the problem: the official *Stremio Lite* app in the VIDAA store is crippled, buffers after 30 seconds, and blocks community addons — while standard TV sideload guides silently fail on projector firmware.
 
-This project takes Stremio's latest **Theater `1.10.0`** TV interface and **`@stremio/stremio-core-web@0.69.2`** Rust/WASM engine, and pairs them with a purpose-built **55-module VIDAA patch layer** engineered specifically for Hisense projectors and TVs. Older TVs whose browser cannot run that engine (Chromium below 96, e.g. VIDAA U6 on Chromium 88, [issue #37](https://github.com/NoobyGains/stremio-vidaa-tv/issues/37)) are detected automatically and get the newest engine they can run, **`0.57.0`** (see [docs/SYNC.md](docs/SYNC.md#two-engines)):
+This project takes Stremio's latest **Theater `1.10.0`** TV interface and **`@stremio/stremio-core-web@0.69.4`** Rust/WASM engine, and pairs them with a purpose-built **63-module VIDAA patch layer** engineered specifically for Hisense projectors and TVs. Older TVs whose browser cannot run that engine (Chromium below 96, e.g. VIDAA U6 on Chromium 88, [issue #37](https://github.com/NoobyGains/stremio-vidaa-tv/issues/37)) are detected automatically and get the newest engine they can run, **`0.57.0`** (see [docs/SYNC.md](docs/SYNC.md#two-engines)):
 
 | Capability | Official VIDAA Store (*Stremio Lite*) | ✨ **Stremio for Projectors &amp; VIDAA (This Build)** |
 | :--- | :---: | :--- |
@@ -129,6 +129,8 @@ docker run -d -p 8000:8000 stremio-vidaa
 ```
 Then open `http://<your-server-ip>:8000` on your TV.
 
+> **Optional hardening for your own host:** add `--build-arg VIDAA_URL_SETTINGS=off` to `docker build` (or set that variable for `npm run build`). The app then ignores links that change settings through the URL (`?server=`, `?cfg=`, `?sysfont=`, `?nozoom=`); you set everything in *Settings* instead. A self-hosted copy also registers only its own host as the TV's trusted domain.
+
 
 ## What This Build Solves
 
@@ -144,7 +146,10 @@ Every customization lives in **Settings ▸ Vidaa TV** and can be toggled indivi
 | **Opt-In Stream Compatibility Badges** | Enable **Stream Compatibility Badges** in *Settings ▸ Vidaa TV* to tag stream cards with `⚠ MP4-DV (Prefer MKV)`, `⚠ AV1 (Needs Server)` / `✓ AV1 (Server Transcode)`, `✓ MKV HDR/DV`, and `⚠ Heavy Remux (>25GB)` before pressing play. |
 | **Direct HLS (`.m3u8`) Bypass** | Bypasses Stremio Video's local streaming-server `canPlayStream` probe for direct `.m3u8` URLs so live TV and HTTP HLS addon streams play immediately without a streaming server. |
 | **Auto-Play Best Stream** | Opt-in toggle that scores available streams by resolution, debrid cache status (`[RD+]`, `[AD+]`, `[PM+]`), codec, file size sweet-spot, and seed count, launching the winner automatically. |
+| **Opt-In Stream Filter** | Three toggles in *Settings ▸ Vidaa TV* leave streams out of the list: **Hide AV1 Streams**, **Hide Dolby Vision MP4 Streams** and **Hide Cinema Recordings** (CAM / Telesync). Auto-Play skips them too. If a filter would hide every stream of a title, nothing is hidden. |
 | **Playback Memory &amp; Next-Episode Prefetch** | Remembers your playback speed and volume across sessions (only from real user changes) and warms the server cache for the next episode while you watch. |
+| **Track Memory Within a Series** | The audio or subtitle language you pick in the player (or subtitles off) is used for the next episodes of the same series, instead of falling back to the default languages. The subtitle menu lists your preferred language first. Toggle: **Remember Tracks Within a Series**. |
+| **Smarter D-pad Navigation** | Fixes Theater's focus picking (wrong distances for up/down/left, far-but-aligned items winning over near ones, stale positions after a dialog opens), so buttons in dialogs and irregular layouts can be reached. |
 
 </details>
 
@@ -167,8 +172,14 @@ Every customization lives in **Settings ▸ Vidaa TV** and can be toggled indivi
 | :--- | :--- |
 | **Embedded Subtitle Delay (`[` / `]`)** | Shifts subtitles muxed *inside* MKV/MP4 containers in ±25 ms steps — filling a gap the official app doesn't cover. |
 | **Full Subtitle Filenames** | Intercepts addon subtitle responses so the picker displays full release/group filenames instead of truncated language labels. |
+| **Subtitle Text Fixes** | External subtitle files in legacy encodings (Windows-1251 Cyrillic, Windows-1253 Greek, GBK Chinese and others) are decoded by the track's language instead of showing `�` characters; ASS tags such as `{\an8}` are no longer shown as text; subtitles no longer flicker on slow TVs; addon subtitles that only carry a URL and a language are listed. |
 | **Audio Sync (`Shift+[` / `Shift+]`) &amp; Stereo Downmix** | Web Audio API `DelayNode` (0–500 ms) to fix soundbar lip-sync drift, plus an opt-in surround-to-stereo downmixer with dialogue boost. |
-| **720p Viewport Zoom Correction** | Automatically corrects clipped 1080p UI layouts on VIDAA projectors/TVs that report a 720p WebView viewport (`Auto`, `UI Only`, `UI + Player`, `Off`). |
+| **720p Viewport Zoom Correction** | Automatically corrects clipped 1080p UI layouts on VIDAA projectors/TVs that report a 720p WebView viewport (`Auto`, `UI Only`, `UI + Player`, `Off`). Other small viewports (seen on VIDAA U5) are scaled to fit as well. |
+| **Video Fit (`Green` then `Blue`)** | Cycles **Fit / Crop to fill / Stretch** in the player to remove black bars on 21:9 films or 4:3 shows. Also in *Settings ▸ Vidaa TV ▸ Video Fit*; the choice is remembered. |
+| **Colour Themes** | *Settings ▸ Vidaa TV ▸ Colour Theme* recolours the app: Stremio Purple (default), Ocean Blue, Forest Green, Crimson, Amber or Pure Black. This build's own palette switcher; it does not depend on a Stremio subscription. |
+| **Home Spotlight** | Opt-in. When the home screen is left idle, the preview area steps through titles from the top catalog; `OK` opens the one on show, any other key returns to the focused item. |
+| **App Lock** | *Settings ▸ Vidaa TV ▸ App Lock* sets a 4-digit PIN asked when the app starts and, optionally, after 15 minutes to 2 hours idle (never during playback). A deterrent kept on this TV, not account security; *Forgot* on the lock screen signs out and clears the app's data. |
+| **Subtitle tap-to-sync (`Red` then `Blue`)** | For addon subtitles that run early or late: press when a line starts being spoken and the nearest line (within 10 s) moves to that moment. Sets the player's own subtitle delay, so the stepper can fine-tune it. |
 | **50 Interface Languages + Opt-In System Font** | Fixes Theater `1.10.0`'s non-reactive `interfaceLanguage` getter so all 50 languages load immediately, and provides an opt-in **System Font (Fix Text Spacing)** toggle for firmware (`P0218`) with broken webfont kerning. |
 
 </details>
@@ -220,6 +231,8 @@ Measured by live hardware scanning and real 4K playback on a Hisense laser proje
 | 🟢 **Green** then 🔴 **Red** *(within 1.5s)* | Open the **Unified Diagnostics Panel** (Device, Playback, Debug Blob, Issue Link) |
 | 🟡 **Yellow** | **Hand off stream to Native VIDAA Player** (with backgrounding verification) |
 | 🔵 **Blue** | **Force Transcode** current stream to H.264 via your Streaming Server |
+| 🟢 **Green** then 🔵 **Blue** *(within 1.5s)* | Cycle **Video Fit**: Fit / Crop to fill / Stretch |
+| 🔴 **Red** then 🔵 **Blue** *(within 1.5s)* | **Sync subtitles** to the line being spoken |
 | **Info / Display** | Toggle Stream Stats / Stream Info |
 | **`[`** / **`]`** | Shift **Embedded Subtitles** earlier / later (±25 ms steps) |
 | **`Shift + [`** / **`Shift + ]`** | Adjust **Audio Delay** − / + (±25 ms steps, 0–500 ms) |
@@ -235,11 +248,11 @@ Upstream Stremio files, the ES5 patch layer, the readable `src/` tree and the bu
 
 ```text
 stremio-vidaa-tv/
-├── app/                     # Built deployable web app (published to GitHub Pages via Actions)
+├── app/                     # Build output (not committed; `npm run build` creates it, Actions deploys it)
 ├── src/                     # Deconstructed, human-readable multi-line source tree:
 │   ├── theater/             #   • Theater 1.10.0 (307 main.js modules + route chunks)
 │   ├── video/               #   • Stremio Video (72 modules: VidaaVideo, HTMLVideo, HLS, etc.)
-│   └── core/                #   • @stremio/stremio-core-web 0.69.2 worker & WASM bridge (modern engine)
+│   └── core/                #   • @stremio/stremio-core-web 0.69.4 worker & WASM bridge (modern engine)
 ├── patches/                 # VIDAA patch layer (our source of truth):
 │   ├── head/kernel/         #   • 13 shared kernel modules (runtime, core seam, keys, DOM, UI, etc.)
 │   ├── head/<domain>/       #   • 42 feature patches (player, audio, subtitles, settings, etc.)
@@ -291,4 +304,5 @@ We never ship placebo toggles or unverified claims:
 - **[Stremio](https://github.com/Stremio)** — Official Stremio Theater UI &amp; `stremio-core-web` engine
 - **[weinzii/vidaa-edge](https://github.com/weinzii/vidaa-edge)** — VIDAA OS API reverse-engineering &amp; `websdk/Appinfo.json` registry technique
 - **[Empi9245/Sidee](https://github.com/Empi9245/Sidee)** — PIN-paired VIDAA launcher installer
-- Licensed under [GPLv2](https://github.com/user-attachments/files/19851539/LICENSE.md). Unofficial community-maintained project; not affiliated with Smart Code OOD / Stremio.
+- **Fork authors** whose fixes were taken back into this build: [Jhinnz4](https://github.com/Jhinnz4) (D-pad navigation), [nova1O1](https://github.com/nova1O1) (video fit), [k3kosz](https://github.com/k3kosz) (VIDAA U5 viewport), [caladodani](https://github.com/caladodani) (self-hosting hardening), [yashiels](https://github.com/yashiels) and [strike-zero](https://github.com/strike-zero) (core 0.57.0 for Chromium 88)
+- Licensed under [GPLv2](LICENSE). Unofficial community-maintained project; not affiliated with Smart Code OOD / Stremio.

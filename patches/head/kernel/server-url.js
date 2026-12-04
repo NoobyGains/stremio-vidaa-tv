@@ -33,7 +33,7 @@
     (function ingest() {
         var server = null;
         try {
-            server = new URLSearchParams(window.location.search).get('server');
+            if (RT.urlSettings()) server = new URLSearchParams(window.location.search).get('server');
         } catch (e) {}
         if (server) RT.store.set(LS_KEY, server.replace(/\/+$/, ''));
         window.__STREMIO_SERVER_URL__ = RT.store.get(LS_KEY, DEFAULT_URL);

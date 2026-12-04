@@ -52,8 +52,9 @@ scripts/build.mjs          assembles app/ from the above; enforces the lock;
                            minifies the patch layer at inline time (esbuild,
                            ES5 target, output-only — patches/ sources stay
                            readable; --no-minify for debugging builds)
-app/                       build output — this is what gets deployed (committed;
-                           CI rebuilds it on deploy). The legacy engine ships in
+app/                       build output — this is what gets deployed (not
+                           committed; CI builds it on deploy, `npm run build`
+                           builds it locally). The legacy engine ships in
                            app/core-legacy/
 ```
 
@@ -76,7 +77,7 @@ components are:
 
 | Component | Source | Current |
 |---|---|---|
-| Engine (modern) | `@stremio/stremio-core-web` on npm (MIT) | 0.69.2 (npm `latest`, synced 2026-12-03; see "Choosing the modern version") |
+| Engine (modern) | `@stremio/stremio-core-web` on npm (MIT) | 0.69.4 (npm `latest`, synced 2026-12-04; see "Choosing the modern version") |
 | Engine (legacy, Chromium < 96) | `@stremio/stremio-core-web` on npm (MIT) | 0.57.0 — the newest build without wasm reference types; pinned, see [Two engines](#two-engines) |
 | Translations | [Stremio/stremio-translations](https://github.com/Stremio/stremio-translations) | master, synced 2026-10-08 |
 | WebTorrent trackers | [ngosang/trackerslist](https://github.com/ngosang/trackerslist) websocket list | master, synced 2026-10-07 |
@@ -86,7 +87,7 @@ components are:
 
 ```bash
 # 1. Engine (find the latest version at https://www.npmjs.com/package/@stremio/stremio-core-web)
-node scripts/sync-core.mjs --version 0.69.2
+node scripts/sync-core.mjs --version 0.69.4
 #    The legacy engine is synced separately and rarely (see "Two engines"):
 #    node scripts/sync-core.mjs --version 0.57.0 --legacy
 
@@ -121,7 +122,7 @@ node scripts/probe-actions.mjs --diff old.json new.json  # verdict + state-shape
 #    on/off/size/language · Yellow key native-player handoff · settings toggles
 #    (Vidaa TV category) · diagnostics panel (Green+Red) · exit button
 
-# 7. Commit; CI re-runs the suite and deploys app/ to the gh-pages branch.
+# 7. Commit (app/ is git-ignored); CI re-runs the suite, then builds and deploys app/.
 ```
 
 ### If the new engine breaks the old UI
@@ -148,12 +149,18 @@ Theater passes only `{appVersion, shellVersion}`, and the core parses the
 missing info leniently (platform "unknown", no remote-config notifications,
 which Theater has no UI for), so nothing extra is passed on purpose.
 
+0.69.2 → 0.69.4 (2026-12-04) needed no edit either: the storage schema stays
+31 and `probe-actions.mjs` accepts every shipped shape. The two releases only
+persist two more settings (the player clock, stremio-core #1169; "hide other
+subtitle languages", #1090), neither of which Theater 1.10.0 has UI for.
+
 ### Choosing the modern version
 
 Stremio's own web app (stremio-web v6.1.3, 2026-11-30) ships 0.68.0; 0.69.x
-is newer than anything Stremio ships. 0.69.2 was chosen over 0.68.0 because:
+is newer than anything Stremio ships. 0.69.x (now 0.69.4) was chosen over
+0.68.0 because:
 
-- it is the first core that really skips invalid library items from the API
+- 0.69.2 is the first core that really skips invalid library items from the API
   (stremio-core #1172: `#[serde_as]` sat after `#[derive]`, so `VecSkipError`
   never applied). Every earlier core, 0.57.0 to 0.69.1 and the 0.68.0 that
   stremio-web ships, shows an EMPTY library when the account holds one
@@ -339,8 +346,9 @@ through the service worker.
 - **Engine**: `@stremio/stremio-core-web` from npm; `sync-core.mjs` bundles the
   package's CommonJS worker into a self-contained classic worker with esbuild
   (both engines; the wasm is the package's, byte-for-byte).
-- **Deployment**: GitHub Actions builds `app/` and force-pushes it to the
-  `gh-pages` branch; GitHub Pages serves that branch.
+- **Deployment**: on every push to `gh-pages`, GitHub Actions runs the test
+  suite, builds `app/` and publishes it to GitHub Pages as an artifact (`app/`
+  is never committed). Pull requests run the test suite only.
 
 ## Release channels (stable and beta)
 
@@ -352,6 +360,7 @@ Two sites are built from the same code:
 | beta | `NoobyGains/stremio-vidaa-tv-beta` (branch `gh-pages`) | `noobygains.github.io/stremio-vidaa-tv-beta/` |
 
 - The deploy workflow passes the repository variable `VIDAA_CHANNEL` to `scripts/build.mjs` (unset means `stable`; the beta repo sets `beta`). The build stamps it as `window.__BUILD_CHANNEL__` (shown in the Debug Blob) and into the service-worker cache names (`stremio-vidaa-v…` for stable, `stremio-vidaa-beta-v…` for beta). Both sites share one `github.io` origin and so one Cache Storage; the separate prefixes stop either site deleting the other's cache.
+- A second build variable, `VIDAA_URL_SETTINGS` (`on` by default, `off` for a hardened self-hosted build), is stamped as `window.__BUILD_URL_SETTINGS__`. With `off` the patch layer ignores `?server=`, `?cfg=`, `?sysfont=` and `?nozoom=` (`RT.urlSettings()` in `kernel/runtime.js`). The two public sites leave it on: the installer and the settings-backup link depend on those parameters.
 - **Send a change to beta:** `git push https://github.com/NoobyGains/stremio-vidaa-tv-beta.git <branch>:gh-pages` (add `--force` when the branch was rebuilt). The push deploys it.
 - **Promote beta to stable:** open a pull request from the same branch into `gh-pages` of the main repo and merge it.
 - **Shared saved data:** both sites also share localStorage on a TV, including the core's profile. If beta carries a core with a newer storage schema than stable, a TV that has opened beta cannot go back to stable until stable has that schema too (or its browser data is cleared). The README tells users to pick one channel per TV.

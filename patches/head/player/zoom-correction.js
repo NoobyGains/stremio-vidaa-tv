@@ -8,6 +8,11 @@
         var ZOOM_KEY = 'stremio_720p_zoom';
         var PLAYER_ZOOM_KEY = 'stremio_zoom_disable_in_player';
         var UI_ZOOM_SCALE = '65%';
+        // The Theater layout is designed for 1920x1080.
+        var DESIGN_WIDTH = 1920;
+        var DESIGN_HEIGHT = 1080;
+        // Set by auto-detect for a small viewport that is not 720p.
+        var smallViewport = false;
         var VALID_MODES = {
             'auto': true,
             'ui-only': true,
@@ -57,11 +62,24 @@
             syncLegacyZoomKeys(mode);
         }
 
+        // The UI zoom for a viewport clearly smaller than the design size on
+        // BOTH sides (under 95%), as a CSS percentage; '' when it is not.
+        function smallViewportScale(width, height) {
+            width = Number(width) || 0;
+            height = Number(height) || 0;
+            if (width < 320 || height < 180) return '';
+            var sx = width / DESIGN_WIDTH;
+            var sy = height / DESIGN_HEIGHT;
+            if (sx >= 0.95 || sy >= 0.95) return '';
+            return (Math.min(sx, sy) * 100).toFixed(1) + '%';
+        }
+        window.__vidaaSmallViewportScale = smallViewportScale;
+
         function shouldTreatAs720pContext() {
             var mode = get720pMode();
             if (mode === 'off') return false;
             if (mode === 'ui-only' || mode === 'ui-and-player') return true;
-            return !!window.screen720p;
+            return !!window.screen720p || smallViewport;
         }
 
         function shouldZoomPlayerRoute() {
@@ -190,17 +208,37 @@
             syncLegacyZoomKeys(get720pMode());
 
             // ?nozoom=1 URL param forces off
-            var params = new URLSearchParams(window.location.search);
+            var params = new URLSearchParams(RT.urlSettings() ? window.location.search : '');
             if (params.get('nozoom') === '1') {
                 set720pMode('off');
                 log('Zoom disabled via ?nozoom=1');
                 return;
             }
 
-            // Original auto-detect: Hisense firmware + 720p viewport
+            // Auto-detect: Hisense firmware + a viewport smaller than the
+            // 1080p design size.
             try {
-                if (Hisense_GetFirmWareVersion() && window.innerHeight === 720) {
-                    window.screen720p = true;
+                if (Hisense_GetFirmWareVersion()) {
+                    if (window.innerHeight === 720) {
+                        // The original case: 720p sets, fixed 65%.
+                        window.screen720p = true;
+                    } else {
+                        // Other logical viewports (reported on a 50A7GQ,
+                        // VIDAA U5; fix from k3kosz's fork): scale the UI to
+                        // fit. Both sides must be clearly smaller, so a
+                        // 1080p browser that only loses height to its own
+                        // address bar keeps the unscaled layout.
+                        var fit = smallViewportScale(window.innerWidth, window.innerHeight);
+                        // Deliberately NOT window.screen720p: that is
+                        // Theater's own flag and switches on CSS and maths
+                        // built for exactly 65% (1.538x subtitles, "-720p"
+                        // classes).
+                        if (fit) {
+                            UI_ZOOM_SCALE = fit;
+                            smallViewport = true;
+                            log('Small viewport ' + window.innerWidth + 'x' + window.innerHeight + ', UI zoom ' + fit);
+                        }
+                    }
                 }
             } catch (e) {}
 

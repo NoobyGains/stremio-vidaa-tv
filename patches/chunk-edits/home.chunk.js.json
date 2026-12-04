@@ -1,0 +1,11 @@
+{
+  "chunk": "home.chunk.js",
+  "description": "Surgical edits to the pristine Theater 1.10.0 home.chunk.js.",
+  "ops": [
+    {
+      "note": "Home Spotlight (patches/head/library/home-spotlight.js): while the board is mounted, expose the preview item's signal, the board catalogs and the details panel's open state.",
+      "find": "(0,r.Rc)((()=>{v.load()})),(0,r.Ki)((()=>{v.unload()}))",
+      "replace": "(0,r.Rc)((()=>{window.__vidaaHome={preview:B,setPreview:W,catalogs:()=>v.catalogs(),panelOpen:x};v.load()})),(0,r.Ki)((()=>{window.__vidaaHome=null;v.unload()}))"
+    }
+  ]
+}

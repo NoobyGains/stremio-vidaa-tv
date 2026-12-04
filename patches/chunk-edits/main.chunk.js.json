@@ -36,6 +36,31 @@
       "note": "Boot sync: upstream awaits user -> addons -> library -> notifications in one chain, so the first rejection (the PullUserFromAPI one above) silently skipped every later step: addons, library and continue-watching never re-synced after login (issue #39, stale series/addons on existing installs). Run each step on its own and log failures instead of aborting the chain.",
       "find": "n.isAuthenticated()&&(await n.syncUser(),await n.syncAddons(),await n.syncLibrary(),await n.syncNotifications())",
       "replace": "n.isAuthenticated()&&await[n.syncUser,n.syncAddons,n.syncLibrary,n.syncNotifications].reduce(((e,t)=>e.then(t).catch((e=>console.warn(\"[vidaa:sync] Ctx sync step failed:\",e)))),Promise.resolve())"
+    },
+    {
+      "note": "Spatial nav (from Jhinnz4's fork): the edge-distance switch had no breaks, so every direction fell through to the 'right' formula and up/down/left distances were wrong.",
+      "find": "case\"up\":o=m({x:e.layout.center.x,y:e.layout.top},n);case\"down\":o=m({x:e.layout.center.x,y:e.layout.bottom},n);case\"left\":o=m({x:e.layout.left,y:e.layout.center.y},n);case\"right\":o=m({x:e.layout.right,y:e.layout.center.y},n)}",
+      "replace": "case\"up\":o=m({x:e.layout.center.x,y:e.layout.top},n);break;case\"down\":o=m({x:e.layout.center.x,y:e.layout.bottom},n);break;case\"left\":o=m({x:e.layout.left,y:e.layout.center.y},n);break;case\"right\":o=m({x:e.layout.right,y:e.layout.center.y},n)}"
+    },
+    {
+      "note": "Spatial nav (from Jhinnz4's fork): candidates were sorted by distance and then re-sorted by alignment, so alignment alone decided and far-but-aligned items beat near ones (e.g. a dialog's Confirm button could never win). Rank by one combined score instead.",
+      "find": ".sort(((e,t)=>e.distance-t.distance)).sort(((e,t)=>Math.abs(e.offset)-Math.abs(t.offset)))",
+      "replace": ".sort(((e,t)=>e.distance+.5*Math.abs(e.offset)-(t.distance+.5*Math.abs(t.offset))))"
+    },
+    {
+      "note": "Spatial nav (from Jhinnz4's fork): skip hidden/detached focusables (a zero-size layout reads as the page's top-left corner and steals moves). Only for measured items: the navbar area is registered with layoutUpdate:false and keeps a zero layout on purpose.",
+      "find": "const o=t.filter((t=>e.id!==t.id))",
+      "replace": "const o=t.filter((t=>e.id!==t.id&&(!0!==t.layoutUpdate||t.layout.width>0||t.layout.height>0)))"
+    },
+    {
+      "note": "Spatial nav (after Jhinnz4's fork): layouts were only measured when a focusable was registered or its scroller moved, so after a dialog opened or an animation ran, cached positions were stale and some buttons could not be reached. Re-measure before each move, but only the focused item's own area plus the areas themselves (the fork re-measured every focusable on the page, which is a lot of offsetParent walks per key press on a slow TV).",
+      "find": "_=async e=>{const t=O();if(!t)return;const n=p().filter",
+      "replace": "_=async e=>{const t=O();if(!t)return;N(p().filter((({area:e})=>e===t.area)).map((({id:e})=>e))),N(C().map((({id:e})=>e)));const n=p().filter"
+    },
+    {
+      "note": "meta_details model: pass the core's stream groups through the opt-in stream filter (patches/head/player/stream-filter.js) before Theater derives addonStreams from them, so hidden streams are absent from the list and from D-pad navigation. A no-op (same array) unless a filter is switched on.",
+      "find": "addonStreams:e.streams.map((e=>({...e,content:s(e.content)})))",
+      "replace": "addonStreams:(window.__vidaaStreamFilter?window.__vidaaStreamFilter.filterGroups(e.streams):e.streams).map((e=>({...e,content:s(e.content)})))"
     }
   ],
   "fixTrailingNewline": "ensure"

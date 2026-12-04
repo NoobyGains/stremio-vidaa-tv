@@ -12,7 +12,7 @@
 //
 //   key   a name ('red', 'green', 'yellow', 'blue', 'info', 'i',
 //         'channelUp', 'channelDown', 'back', 'f', 'escape',
-//         'bracketLeft', 'bracketRight'), an array of names, '*' (any key),
+//         'bracketLeft', 'bracketRight', 'z', 'g'), an array of names, '*' (any key),
 //         or a combo 'green+red' (final key within opts.window ms of the first).
 //   opts.route   'player' | 'nonplayer' — hash-route gate (like RT.poll)
 //   opts.shift   only match when Shift is held (audio-delay brackets)
@@ -46,6 +46,8 @@
         escape: 27,
         bracketLeft: 219,
         bracketRight: 221,
+        z: 90,
+        g: 71,
         // Navigation keys carry the SAME aliases Theater's spatial navigation
         // accepts (src/theater/main/spatial-nav.js, its `b` key map): a code
         // missing here would skip the modal handler (kernel/ui.js) and reach

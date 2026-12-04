@@ -5,9 +5,9 @@
     return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
   };
 
-  // ../../../../node_modules/@babel/runtime/helpers/interopRequireDefault.js
+  // node_modules/@babel/runtime/helpers/interopRequireDefault.js
   var require_interopRequireDefault = __commonJS({
-    "../../../../node_modules/@babel/runtime/helpers/interopRequireDefault.js"(exports, module) {
+    "node_modules/@babel/runtime/helpers/interopRequireDefault.js"(exports, module) {
       function _interopRequireDefault2(obj) {
         return obj && obj.__esModule ? obj : {
           "default": obj
@@ -17,9 +17,9 @@
     }
   });
 
-  // ../../../../node_modules/@babel/runtime/helpers/typeof.js
+  // node_modules/@babel/runtime/helpers/typeof.js
   var require_typeof = __commonJS({
-    "../../../../node_modules/@babel/runtime/helpers/typeof.js"(exports, module) {
+    "node_modules/@babel/runtime/helpers/typeof.js"(exports, module) {
       function _typeof(o) {
         "@babel/helpers - typeof";
         return module.exports = _typeof = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function(o2) {
@@ -32,9 +32,9 @@
     }
   });
 
-  // ../../../../node_modules/@babel/runtime/helpers/regeneratorRuntime.js
+  // node_modules/@babel/runtime/helpers/regeneratorRuntime.js
   var require_regeneratorRuntime = __commonJS({
-    "../../../../node_modules/@babel/runtime/helpers/regeneratorRuntime.js"(exports, module) {
+    "node_modules/@babel/runtime/helpers/regeneratorRuntime.js"(exports, module) {
       var _typeof = require_typeof()["default"];
       function _regeneratorRuntime() {
         "use strict";
@@ -325,9 +325,9 @@
     }
   });
 
-  // ../../../../node_modules/@babel/runtime/regenerator/index.js
+  // node_modules/@babel/runtime/regenerator/index.js
   var require_regenerator = __commonJS({
-    "../../../../node_modules/@babel/runtime/regenerator/index.js"(exports, module) {
+    "node_modules/@babel/runtime/regenerator/index.js"(exports, module) {
       var runtime = require_regeneratorRuntime()();
       module.exports = runtime;
       try {
@@ -342,9 +342,9 @@
     }
   });
 
-  // ../../../../node_modules/@babel/runtime/helpers/asyncToGenerator.js
+  // node_modules/@babel/runtime/helpers/asyncToGenerator.js
   var require_asyncToGenerator = __commonJS({
-    "../../../../node_modules/@babel/runtime/helpers/asyncToGenerator.js"(exports, module) {
+    "node_modules/@babel/runtime/helpers/asyncToGenerator.js"(exports, module) {
       function asyncGeneratorStep(gen, resolve, reject, _next, _throw, key, arg) {
         try {
           var info = gen[key](arg);
@@ -637,7 +637,7 @@
             var ret = arg0.getTimezoneOffset();
             return ret;
           },
-          __wbg_get_location_hash_60ffbaa4d327f541: function __wbg_get_location_hash_60ffbaa4d327f541() {
+          __wbg_get_location_hash_67672663dcf3213b: function __wbg_get_location_hash_67672663dcf3213b() {
             return handleError(function() {
               var ret = self.get_location_hash();
               return ret;
@@ -688,7 +688,7 @@
             var ret = arg0.length;
             return ret;
           },
-          __wbg_local_storage_get_item_ea1b0cb7af3745ef: function __wbg_local_storage_get_item_ea1b0cb7af3745ef() {
+          __wbg_local_storage_get_item_29dc821fa05fedda: function __wbg_local_storage_get_item_29dc821fa05fedda() {
             return handleError(function(arg0, arg1) {
               var deferred0_0;
               var deferred0_1;
@@ -702,7 +702,7 @@
               }
             }, arguments);
           },
-          __wbg_local_storage_remove_item_03e9e8a1bd4bc06a: function __wbg_local_storage_remove_item_03e9e8a1bd4bc06a() {
+          __wbg_local_storage_remove_item_75faed4e0fdd0755: function __wbg_local_storage_remove_item_75faed4e0fdd0755() {
             return handleError(function(arg0, arg1) {
               var deferred0_0;
               var deferred0_1;
@@ -716,7 +716,7 @@
               }
             }, arguments);
           },
-          __wbg_local_storage_set_item_9b1edaca1e17c1bb: function __wbg_local_storage_set_item_9b1edaca1e17c1bb() {
+          __wbg_local_storage_set_item_8768f4cba6fc38f3: function __wbg_local_storage_set_item_8768f4cba6fc38f3() {
             return handleError(function(arg0, arg1, arg2, arg3) {
               var deferred0_0;
               var deferred0_1;
@@ -899,14 +899,14 @@
             getDataViewMemory0().setInt32(arg0 + 4 * 1, len1, true);
             getDataViewMemory0().setInt32(arg0 + 4 * 0, ptr1, true);
           },
-          __wbg_static_accessor_APP_VERSION_e1422b0c1307a8a6: function __wbg_static_accessor_APP_VERSION_e1422b0c1307a8a6(arg0) {
+          __wbg_static_accessor_APP_VERSION_942ce1e0b13d1e43: function __wbg_static_accessor_APP_VERSION_942ce1e0b13d1e43(arg0) {
             var ret = self.app_version;
             var ptr1 = passStringToWasm0(ret, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
             var len1 = WASM_VECTOR_LEN;
             getDataViewMemory0().setInt32(arg0 + 4 * 1, len1, true);
             getDataViewMemory0().setInt32(arg0 + 4 * 0, ptr1, true);
           },
-          __wbg_static_accessor_CLIENT_INFO_33107b61b7e5a60f: function __wbg_static_accessor_CLIENT_INFO_33107b61b7e5a60f(arg0) {
+          __wbg_static_accessor_CLIENT_INFO_34d7012c37476128: function __wbg_static_accessor_CLIENT_INFO_34d7012c37476128(arg0) {
             var _self;
             var ret = typeof self === "undefined" ? null : (_self = self) === null || _self === void 0 ? void 0 : _self.client_info;
             var ptr1 = isLikeNone(ret) ? 0 : passStringToWasm0(ret, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
@@ -926,7 +926,7 @@
             var ret = typeof self === "undefined" ? null : self;
             return isLikeNone(ret) ? 0 : addToExternrefTable0(ret);
           },
-          __wbg_static_accessor_SHELL_VERSION_2db72c340ab514a4: function __wbg_static_accessor_SHELL_VERSION_2db72c340ab514a4(arg0) {
+          __wbg_static_accessor_SHELL_VERSION_6c3af54bebb712ec: function __wbg_static_accessor_SHELL_VERSION_6c3af54bebb712ec(arg0) {
             var _self2;
             var ret = typeof self === "undefined" ? null : (_self2 = self) === null || _self2 === void 0 ? void 0 : _self2.shell_version;
             var ptr1 = isLikeNone(ret) ? 0 : passStringToWasm0(ret, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
@@ -975,7 +975,7 @@
             return ret;
           },
           __wbindgen_cast_0000000000000002: function __wbindgen_cast_0000000000000002(arg0, arg1) {
-            var ret = makeMutClosure(arg0, arg1, wasm_bindgen__convert__closures_____invoke__hada2a59355a91991);
+            var ret = makeMutClosure(arg0, arg1, wasm_bindgen__convert__closures_____invoke__he3ee976144706e2c);
             return ret;
           },
           __wbindgen_cast_0000000000000003: function __wbindgen_cast_0000000000000003(arg0) {
@@ -1005,8 +1005,8 @@
           "./stremio_core_web_bg.js": import0
         };
       }
-      function wasm_bindgen__convert__closures_____invoke__hada2a59355a91991(arg0, arg1) {
-        wasm.wasm_bindgen__convert__closures_____invoke__hada2a59355a91991(arg0, arg1);
+      function wasm_bindgen__convert__closures_____invoke__he3ee976144706e2c(arg0, arg1) {
+        wasm.wasm_bindgen__convert__closures_____invoke__he3ee976144706e2c(arg0, arg1);
       }
       function wasm_bindgen__convert__closures_____invoke__h450f00da2e733f10(arg0, arg1, arg2) {
         var ret = wasm.wasm_bindgen__convert__closures_____invoke__h450f00da2e733f10(arg0, arg1, arg2);

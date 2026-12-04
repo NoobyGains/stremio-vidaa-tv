@@ -1,0 +1,49 @@
+name: Bug report
+description: Something does not work on your TV or projector
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please restart the app once before reporting, so the TV loads the latest build.
+  - type: input
+    id: model
+    attributes:
+      label: TV or projector model
+      placeholder: e.g. Hisense 55U7H
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: VIDAA version and firmware
+      description: "Settings > Support > System Info on the TV."
+      placeholder: e.g. VIDAA U6, firmware P0930
+    validations:
+      required: true
+  - type: dropdown
+    id: method
+    attributes:
+      label: How do you open Stremio?
+      options:
+        - TV browser (URL or bookmark)
+        - Sidee launcher tile
+        - One-Click Installer (installer/server.py)
+        - Self-hosted (Docker or own server)
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, and what did you expect?
+      description: Include the steps that lead to the problem and any message shown on screen.
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: "Press Green then Red on the remote (or Settings > Run VIDAA Diagnostic) and paste the text or attach a photo of the panel. It shows the build and which engine is running."
+    validations:
+      required: false

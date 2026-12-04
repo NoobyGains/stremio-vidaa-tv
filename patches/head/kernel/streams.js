@@ -49,6 +49,12 @@
         if (!state) return out;
         var groups = Array.isArray(state.streams) ? state.streams
             : (Array.isArray(state.addonStreams) ? state.addonStreams : []);
+        // The opt-in stream filter (player/stream-filter.js) hides the same
+        // streams here as in the list Theater renders, so Auto-Play never
+        // picks one the user chose not to see. Raw core groups only.
+        if (window.__vidaaStreamFilter && Array.isArray(state.streams)) {
+            groups = window.__vidaaStreamFilter.filterGroups(groups);
+        }
         for (var g = 0; g < groups.length; g++) {
             var list = readyList(groups[g] && groups[g].content);
             if (!list) continue;

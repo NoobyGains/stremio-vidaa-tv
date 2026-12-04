@@ -437,6 +437,36 @@ test.describe('720p zoom detection', () => {
     expect(state.uiZoomApplied).toBe('true');
   });
 
+  test('other small VIDAA viewports (VIDAA U5) get a UI zoom that fits the 1080p layout', async ({ page }) => {
+    await page.setViewportSize({ width: 1536, height: 864 });
+    await bootApp(page, { core: 'none', init: [() => { window.Hisense_GetFirmWareVersion = () => 'mock-fw'; }] });
+
+    await expect.poll(() => page.evaluate(() => document.body.style.zoom), { timeout: 8000 }).toBe('80%');
+    // Theater's own 720p flag (65% maths, 1.538x subtitles) stays off.
+    expect(await page.evaluate(() => window.screen720p)).toBe(false);
+  });
+
+  test('a 1080p-wide VIDAA viewport that only lost height is not zoomed', async ({ page }) => {
+    await page.setViewportSize({ width: 1920, height: 950 });
+    await bootApp(page, { core: 'none', init: [() => { window.Hisense_GetFirmWareVersion = () => 'mock-fw'; }] });
+
+    await page.waitForFunction(() => document.body.getAttribute('data-vidaa-ui-zoom') !== null, null, { timeout: 8000 });
+    const state = await page.evaluate(() => ({
+      flag: window.screen720p,
+      zoom: document.body.style.zoom,
+      scales: [
+        window.__vidaaSmallViewportScale(1920, 1080),
+        window.__vidaaSmallViewportScale(1920, 950),
+        window.__vidaaSmallViewportScale(1536, 864),
+        window.__vidaaSmallViewportScale(1366, 768),
+        window.__vidaaSmallViewportScale(0, 0),
+      ],
+    }));
+    expect(state.flag).toBe(false);
+    expect(state.zoom).toBe('');
+    expect(state.scales).toEqual(['', '', '80.0%', '71.1%', '']);
+  });
+
   test('ui-only mode forces UI zoom even when 720p auto-detection does not trigger', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 1080 });
     await bootApp(page, {

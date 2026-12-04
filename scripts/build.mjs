@@ -79,6 +79,11 @@ const COMMIT = (git(['rev-parse', '--short', 'HEAD']) || 'nogit').trim();
 // and so one Cache Storage.
 const CHANNEL = (process.env.VIDAA_CHANNEL || 'stable').trim().toLowerCase();
 if (!/^[a-z0-9]{1,16}$/.test(CHANNEL)) die(`VIDAA_CHANNEL must be 1-16 letters/digits, got "${CHANNEL}"`);
+// URL-driven settings (?server=, ?cfg=, ?sysfont=, ?nozoom=). 'on' by default;
+// a self-hosted build can set VIDAA_URL_SETTINGS=off so links cannot change
+// settings (kernel/runtime.js, RT.urlSettings).
+const URL_SETTINGS = (process.env.VIDAA_URL_SETTINGS || 'on').trim().toLowerCase();
+if (URL_SETTINGS !== 'on' && URL_SETTINGS !== 'off') die(`VIDAA_URL_SETTINGS must be "on" or "off", got "${URL_SETTINGS}"`);
 const CACHE_PREFIX = CHANNEL === 'stable' ? 'stremio-vidaa-v' : `stremio-vidaa-${CHANNEL}-v`;
 
 // ---------- 1. Lock: verify (or record) upstream integrity ----------
@@ -349,6 +354,9 @@ if (!(new RegExp(`__BUILD_COMMIT__\\s*=\\s*['"]${COMMIT}['"]`)).test(html)) die(
 const channelRe = /(__BUILD_CHANNEL__\s*=\s*)(['"])[a-z0-9]+\2/;
 if (!channelRe.test(html)) die('__BUILD_CHANNEL__ stamp not found in index.html (platform/sw-register.js)');
 html = html.replace(channelRe, (_m, head, q) => `${head}${q}${CHANNEL}${q}`);
+const urlSettingsRe = /(__BUILD_URL_SETTINGS__\s*=\s*)(['"])[a-z]+\2/;
+if (!urlSettingsRe.test(html)) die('__BUILD_URL_SETTINGS__ stamp not found in index.html (kernel/runtime.js)');
+html = html.replace(urlSettingsRe, (_m, head, q) => `${head}${q}${URL_SETTINGS}${q}`);
 writeFileSync(join(APP, 'index.html'), html);
 
 // ---------- 5. sw.js ----------
