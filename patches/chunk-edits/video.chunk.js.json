@@ -41,6 +41,26 @@
       "note": "VidaaVideo unload (still in upstream stremio-video master): `load` guards `r.audioTracks` (it is missing on browsers without the AudioTrack API) but `unload` did not, so leaving the player threw there and skipped the rest of the unload (src removal, state reset). Guard both track lists.",
       "find": "case\"unload\":r.textTracks.onaddtrack=null,r.audioTracks.onaddtrack=null,c=null",
       "replace": "case\"unload\":r.textTracks&&(r.textTracks.onaddtrack=null),r.audioTracks&&(r.audioTracks.onaddtrack=null),c=null"
+    },
+    {
+      "note": "HTML subtitles: read the subtitle file as bytes and decode it in the patch layer (patches/head/subtitles/text-decode.js) — response.text() always decodes UTF-8, so legacy-encoded files (Windows-1251, GBK, …) showed as replacement characters. The track's language picks the legacy encoding. Local (buffer) tracks take the same path. Falls back to the upstream behaviour when the patch is absent.",
+      "find": "var r=t?e.fallbackUrl:e.url;if(\"string\"==typeof r)return fetch(r).then((function(e){if(e.ok)return e.text();throw new Error(e.status+\" (\"+e.statusText+\")\")}));if(e.buffer instanceof ArrayBuffer)try{const t=new Uint8Array(e.buffer),r=(new TextDecoder).decode(t);return Promise.resolve(r)}",
+      "replace": "var r=t?e.fallbackUrl:e.url,_vl=e.lang,_vd=window.__vidaaDecodeSubtitle;if(\"string\"==typeof r)return fetch(r).then((function(e){if(e.ok)return _vd?e.arrayBuffer().then((function(e){return _vd(e,_vl)})):e.text();throw new Error(e.status+\" (\"+e.statusText+\")\")}));if(e.buffer instanceof ArrayBuffer)try{const t=new Uint8Array(e.buffer),r=_vd?_vd(t,_vl):(new TextDecoder).decode(t);return Promise.resolve(r)}"
+    },
+    {
+      "note": "HTML subtitles: strip ASS/SSA override tags ({\\an8}, {\\i1}, …) from the converted text before it is parsed into cues; they were shown as literal text.",
+      "find": ".then((function(e){return c.convert(e)})).then((function(e){return l.parse(e)}))",
+      "replace": ".then((function(e){return c.convert(e)})).then((function(e){return l.parse(window.__vidaaCleanSubtitleText?window.__vidaaCleanSubtitleText(e):e)}))"
+    },
+    {
+      "note": "HTML subtitles: the cue container was emptied and rebuilt on every time update (several times a second), which makes the text flicker on a slow TV. Build the cues first and leave the DOM alone when neither the visible cues nor the style settings changed.",
+      "find": "function I(){for(;h.hasChildNodes();)h.removeChild(h.lastChild);null!==g&&null!==f.time&&isFinite(f.time)&&(h.style.bottom=E+\"%\",h.style.opacity=L,u.render(g,f.time-T).forEach((function(e){",
+      "replace": "function I(){var _vn=null!==g&&null!==f.time&&isFinite(f.time)?u.render(g,f.time-T):null,_vs=null===_vn?\"\":_vn.map((function(e){return e.innerHTML})).join(\"\\u0001\")+\"\\u0002\"+[b,E,S,A,k,L,window.screen720p].join(\"|\");if(h.__vidaaCueSig===_vs)return;for(h.__vidaaCueSig=_vs;h.hasChildNodes();)h.removeChild(h.lastChild);null!==_vn&&(h.style.bottom=E+\"%\",h.style.opacity=L,_vn.forEach((function(e){"
+    },
+    {
+      "note": "HTML subtitles: a subtitle listed on the stream itself (stream.subtitles) needs string id, lang and label or the engine silently drops it, and addons often send only url and lang. Default the missing fields so the track is offered.",
+      "find": "Object.assign({},e,{origin:\"EXCLUSIVE\",exclusive:!0,embedded:!1})",
+      "replace": "Object.assign({},e,{id:\"string\"==typeof e.id?e.id:String(e.url),lang:\"string\"==typeof e.lang?e.lang:\"unknown\",label:\"string\"==typeof e.label?e.label:\"string\"==typeof e.lang?e.lang:\"Subtitles\",origin:\"EXCLUSIVE\",exclusive:!0,embedded:!1})"
     }
   ],
   "fixTrailingNewline": "ensure"
