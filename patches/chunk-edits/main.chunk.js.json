@@ -56,6 +56,11 @@
       "note": "Spatial nav (after Jhinnz4's fork): layouts were only measured when a focusable was registered or its scroller moved, so after a dialog opened or an animation ran, cached positions were stale and some buttons could not be reached. Re-measure before each move, but only the focused item's own area plus the areas themselves (the fork re-measured every focusable on the page, which is a lot of offsetParent walks per key press on a slow TV).",
       "find": "_=async e=>{const t=O();if(!t)return;const n=p().filter",
       "replace": "_=async e=>{const t=O();if(!t)return;N(p().filter((({area:e})=>e===t.area)).map((({id:e})=>e))),N(C().map((({id:e})=>e)));const n=p().filter"
+    },
+    {
+      "note": "meta_details model: pass the core's stream groups through the opt-in stream filter (patches/head/player/stream-filter.js) before Theater derives addonStreams from them, so hidden streams are absent from the list and from D-pad navigation. A no-op (same array) unless a filter is switched on.",
+      "find": "addonStreams:e.streams.map((e=>({...e,content:s(e.content)})))",
+      "replace": "addonStreams:(window.__vidaaStreamFilter?window.__vidaaStreamFilter.filterGroups(e.streams):e.streams).map((e=>({...e,content:s(e.content)})))"
     }
   ],
   "fixTrailingNewline": "ensure"
