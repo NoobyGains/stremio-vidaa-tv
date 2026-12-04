@@ -147,6 +147,7 @@
             'stream-compat-badges-toggle',
             'mark-season-toggle',
             '@720p-mode',
+            'video-fit-mode',
             'system-font-toggle',
             'webtorrent-toggle',
             'low-memory-toggle',
