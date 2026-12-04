@@ -6,6 +6,51 @@
       "note": "Error display routed through window.__STREMIO_ERROR_ENHANCER__ (codec-specific TV error messages).",
       "find": "(0,r.Yr)(n,(()=>e().message),null),(0,o.gb)((()=>(0,r.s7)(n,re.error)))",
       "replace": "(0,r.Yr)(n,(()=>window.__STREMIO_ERROR_ENHANCER__?window.__STREMIO_ERROR_ENHANCER__(e()):e().message),null),(0,o.gb)((()=>(0,r.s7)(n,re.error)))"
+    },
+    {
+      "note": "Auto-select effect: read the default languages through the track memory (patches/head/player/track-memory.js), which substitutes the language picked earlier in the same series (or subtitles off). Unchanged settings when nothing is remembered or the patch is absent.",
+      "find": "const{subtitlesLanguage:e,secondarySubtitlesLanguage:n,audioLanguage:t,secondaryAudioLanguage:r}=w.settings(),{streamState:o}=T.state()",
+      "replace": "const{subtitlesLanguage:e,secondarySubtitlesLanguage:n,audioLanguage:t,secondaryAudioLanguage:r}=window.__vidaaTrackPrefs?window.__vidaaTrackPrefs(w.settings(),T.state()):w.settings(),{streamState:o}=T.state()"
+    },
+    {
+      "note": "Subtitle menu, NONE: tell the track memory subtitles were switched off.",
+      "find": "onClick:()=>{t.setProp(\"selectedSubtitlesTrackId\",null),t.setProp(\"selectedExtraSubtitlesTrackId\",null)}",
+      "replace": "onClick:()=>{t.setProp(\"selectedSubtitlesTrackId\",null),t.setProp(\"selectedExtraSubtitlesTrackId\",null),window.__vidaaTrackPicked&&window.__vidaaTrackPicked(\"sub\",null,[],n.state())}"
+    },
+    {
+      "note": "Subtitle menu, embedded track: tell the track memory which language was picked.",
+      "find": "n.updateStream({subtitleTrack:{id:e,embedded:!0}})}",
+      "replace": "n.updateStream({subtitleTrack:{id:e,embedded:!0}}),window.__vidaaTrackPicked&&window.__vidaaTrackPicked(\"sub\",e,h(),n.state())}"
+    },
+    {
+      "note": "Subtitle menu, external track: tell the track memory which language was picked.",
+      "find": "n.updateStream({subtitleTrack:{id:e,embedded:!1}})}",
+      "replace": "n.updateStream({subtitleTrack:{id:e,embedded:!1}}),window.__vidaaTrackPicked&&window.__vidaaTrackPicked(\"sub\",e,S(),n.state())}"
+    },
+    {
+      "note": "Audio menu: tell the track memory which language was picked.",
+      "find": "n.updateStream({audioTrack:{id:e}})}",
+      "replace": "n.updateStream({audioTrack:{id:e}}),window.__vidaaTrackPicked&&window.__vidaaTrackPicked(\"audio\",e,v(),n.state())}"
+    },
+    {
+      "note": "Track menu entries keep the track's language code, so the subtitle groups can be ranked by it (next op).",
+      "find": "return{id:e,label:r&&t?b.eo.label(t):a,group:a,tag:r?\"EMBEDDED\":null!=o?o:null}",
+      "replace": "return{id:e,lang:n,label:r&&t?b.eo.label(t):a,group:a,tag:r?\"EMBEDDED\":null!=o?o:null}"
+    },
+    {
+      "note": "Subtitle menu: list the preferred language's group first and the secondary one next (rank from patches/head/player/track-memory.js); the rest stay alphabetical as upstream.",
+      "find": ".sort(((e,n)=>\"UNKNOWN\"===e.label?0:e.label.toLowerCase().localeCompare(n.label.toLowerCase())))",
+      "replace": ".sort(((e,n)=>{var t=window.__vidaaSubGroupRank;if(t){var r=t(e)-t(n);if(r)return r}return\"UNKNOWN\"===e.label?0:e.label.toLowerCase().localeCompare(n.label.toLowerCase())}))"
+    },
+    {
+      "note": "Subtitle menu, embedded tracks: keep the language code on the menu option (the group ranking reads it).",
+      "find": "k(h()).map((({id:e,label:r,group:o,tag:i})=>({label:r,group:o,tag:i,selected:()=>e===w(),",
+      "replace": "k(h()).map((({id:e,lang:_vl,label:r,group:o,tag:i})=>({lang:_vl,label:r,group:o,tag:i,selected:()=>e===w(),"
+    },
+    {
+      "note": "Subtitle menu, external tracks: keep the language code on the menu option.",
+      "find": "k(S()).map((({id:e,label:r,group:o,tag:i})=>({label:r,group:o,tag:i,selected:()=>e===T(),",
+      "replace": "k(S()).map((({id:e,lang:_vl,label:r,group:o,tag:i})=>({lang:_vl,label:r,group:o,tag:i,selected:()=>e===T(),"
     }
   ],
   "fixTrailingNewline": "ensure"
