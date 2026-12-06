@@ -450,7 +450,7 @@ test.describe('720p zoom detection', () => {
     await page.setViewportSize({ width: 1920, height: 950 });
     await bootApp(page, { core: 'none', init: [() => { window.Hisense_GetFirmWareVersion = () => 'mock-fw'; }] });
 
-    await page.waitForFunction(() => document.body.getAttribute('data-vidaa-ui-zoom') !== null, null, { timeout: 8000 });
+    await page.waitForFunction(() => typeof window.screen720p === 'boolean', null, { timeout: 8000 });
     const state = await page.evaluate(() => ({
       flag: window.screen720p,
       zoom: document.body.style.zoom,
@@ -475,6 +475,7 @@ test.describe('720p zoom detection', () => {
     });
 
     await expect.poll(() => page.evaluate(() => document.body.style.zoom), { timeout: 8000 }).toBe('65%');
+    await page.waitForFunction(() => typeof window.screen720p === 'boolean', null, { timeout: 8000 });
     const state = await page.evaluate(() => ({
       mode: window.__get720pMode(),
       screen720p: window.screen720p,

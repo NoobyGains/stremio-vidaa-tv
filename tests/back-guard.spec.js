@@ -105,7 +105,7 @@ test('an address set by hand is not mistaken for a Back below the first screen',
   await expect(page.locator(TOAST)).toHaveCount(0);
 });
 
-test('launched on a deep link: Back to that page is a normal page, not an exit prompt', async ({ page }) => {
+test('a routed base entry is preserved when a key cancels the exit hint', async ({ page }) => {
   await bootHome(page);
   // Give the bottom entry a route of its own, as a launch on /#/addons has.
   await systemBack(page);
@@ -121,6 +121,33 @@ test('launched on a deep link: Back to that page is a normal page, not an exit p
   await page.waitForTimeout(3600);
   expect(await state(page)).toMatchObject({ hash: '#/addons', armed: false, restores: 0 });
   await expect(page.locator(TOAST)).toHaveCount(0);
+});
+
+test('launched on a deep link: Back to that page is a normal page, not an exit prompt', async ({ page }) => {
+  // Establish a signed-in profile using the real core and the route-mocked
+  // API, then open the deep link in a fresh tab with no previous app history.
+  await bootHome(page);
+  await page.waitForFunction(() => {
+    try { return !!JSON.parse(localStorage.getItem('profile') || '{}').auth.key; }
+    catch (e) { return false; }
+  }, null, { timeout: 10000 });
+  const launched = await page.context().newPage();
+  let relogins = 0;
+  await bootHome(launched, {
+    url: '/?deep=1#/addons', skipAuthenticate: true, waitForRows: false,
+    api: (method) => { if (method === 'loginWithToken') relogins++; },
+  });
+  expect(relogins, 'the second tab should restore the saved profile without logging in again').toBe(0);
+  expect(await launched.evaluate(async () => !!(await window.core.getState('ctx')).profile.auth?.key)).toBe(true);
+  expect(await launched.evaluate(() => ({ search: location.search, hash: location.hash })))
+    .toEqual({ search: '?deep=1', hash: '#/home' });
+  await launched.evaluate(() => history.back());
+  await launched.waitForFunction(() => location.hash === '#/addons' && !!(history.state && history.state.__vidaaBase), null, { timeout: 10000 });
+  await launched.waitForTimeout(3600);
+  expect(await launched.evaluate(() => ({ hash: location.hash, armed: window.__vidaaBackGuard.armed(), restores: window.__vidaaBackGuard.restores() })))
+    .toEqual({ hash: '#/addons', armed: false, restores: 0 });
+  await expect(launched.locator(TOAST)).toHaveCount(0);
+  await launched.close();
 });
 
 test('a page opened while the hint is up cancels it', async ({ page }) => {
