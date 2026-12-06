@@ -115,10 +115,15 @@
                 fitStyle.id = PAGE_FIT_STYLE_ID;
                 document.head.appendChild(fitStyle);
             }
+            // Theater may add its page-720p class when a route rerenders
+            // after detection. On a player route we remove body zoom, so its
+            // 153.8vw/vh page must return to the actual viewport size too.
+            fitStyle.textContent = 'body[data-vidaa-ui-zoom="false"] #root > [class*="page-720p"] {' +
+                'width:100vw !important;height:100vh !important;}';
             if (active) {
                 var percent = parseFloat(nextZoom);
                 var inverse = 10000 / percent;
-                fitStyle.textContent = 'body[data-vidaa-ui-zoom="true"] #root > [class^="page-"] {' +
+                fitStyle.textContent += 'body[data-vidaa-ui-zoom="true"] #root > [class^="page-"] {' +
                     'width:' + inverse.toFixed(3) + 'vw !important;' +
                     'height:' + inverse.toFixed(3) + 'vh !important;}';
             }
@@ -218,9 +223,15 @@
         };
         window.__resetVidaaTweaks = window.__triggerResetVidaaTweaks;
 
-        window.addEventListener('hashchange', function() {
+        function onRouteChange() {
             refreshZoom('route-change');
-        });
+        }
+        // Theater navigates with history.pushState/replaceState and emits
+        // historyChange; those transitions do not fire hashchange. Listen to
+        // both so entering a player removes UI zoom and returning restores it.
+        window.addEventListener('hashchange', onRouteChange);
+        window.addEventListener('historyChange', onRouteChange);
+        window.addEventListener('popstate', onRouteChange);
 
         setTimeout(function() {
             window.screen720p = false;
