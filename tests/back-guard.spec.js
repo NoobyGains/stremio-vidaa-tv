@@ -183,9 +183,10 @@ test('the corner label names a non-stable channel and leaves stable as it was', 
   await bootApp(page, { core: 'none' });
   const label = page.locator('#patch-version');
   const version = 'v' + require('../package.json').siteVersion;
-  // The suite's build is a stable one.
-  expect(await page.evaluate(() => window.__BUILD_CHANNEL__)).toBe('stable');
-  await expect(label).toHaveText(version);
+  const channel = (process.env.VIDAA_CHANNEL || 'stable').trim().toLowerCase();
+  expect(await page.evaluate(() => window.__BUILD_CHANNEL__)).toBe(channel);
+  const commit = await page.evaluate(() => window.__BUILD_COMMIT__);
+  await expect(label).toHaveText(channel === 'stable' ? version : `${version} ${channel} ${commit}`);
 
   expect(await page.evaluate(() => window.__vidaaApplyChannelLabel('beta', 'abc1234'))).toBe(version + ' beta abc1234');
   await expect(label).toHaveText(version + ' beta abc1234');
