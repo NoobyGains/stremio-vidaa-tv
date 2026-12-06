@@ -1,4 +1,4 @@
-/* Video element preparation — preload, playsInline, warm-up fetch,
+/* Video element preparation — preload, playsInline, preconnect,
  * dynamic preconnect, and the stall strategies (detection itself lives in
  * the kernel's playback-health coordinator since P1.2).
  *
@@ -15,10 +15,7 @@
  *   3. preconnect to the actual stream host — RD CDN hostnames vary
  *      (xx-N.download.real-debrid.com) so the static hints in <head>
  *      can't miss; we add a dynamic one once we see the real URL
- *   4. HEAD/range warm-up fetch  — pull the first MB into the OS socket
- *      buffer before the video element asks for it, eliminating TLS
- *      slow-start on stream start
- *   5. stall strategies on the kernel coordinator — when playback stalls
+ *   4. stall strategies on the kernel coordinator — when playback stalls
  *      early (2+ waiting events in the first 20 s) and the user opted
  *      into an auto-native mode, hand the stream to the native player;
  *      otherwise, when the coordinator's inform phase fires, show the
@@ -43,25 +40,14 @@
 
     function warmStreamHost(streamUrl) {
         if (!streamUrl || streamUrl.indexOf('blob:') === 0 || streamUrl.indexOf('magnet:') === 0) return;
-        // WebTorrent stream URLs (torrents/webtorrent-streaming.js) are
-        // same-origin <origin>/webtorrent/... served through the service
-        // worker — preconnect is pointless and a warm-up fetch would
-        // double-pull the torrent head.
+        // WebTorrent stream URLs are same-origin service-worker requests.
         if (streamUrl.indexOf('/webtorrent/') !== -1) return;
         try {
             var u = new URL(streamUrl);
             addPreconnect(u.origin);
-            // Fire-and-forget warm-up fetch. We read the first ~1 MB into the
-            // socket buffer then cancel — the <video> element's subsequent
-            // request benefits from the warmed TLS session + DNS cache.
-            fetch(streamUrl, {
-                method: 'GET',
-                headers: { Range: 'bytes=0-1048575' },
-                mode: 'cors',
-                credentials: 'omit'
-            }).then(function(r) {
-                if (r.body && typeof r.body.cancel === 'function') r.body.cancel();
-            }).catch(function() {});
+            // The video element is already loading this URL. A separate Range
+            // fetch competes with that request and repeats the first megabyte.
+            // Preconnect still helps if the CDN host was not known beforehand.
         } catch(e) {}
     }
 
