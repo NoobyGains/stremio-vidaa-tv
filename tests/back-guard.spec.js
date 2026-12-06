@@ -107,14 +107,19 @@ test('an address set by hand is not mistaken for a Back below the first screen',
 
 test('launched on a deep link: Back to that page is a normal page, not an exit prompt', async ({ page }) => {
   await bootHome(page);
-  // A fresh document whose first entry is itself a route.
-  await page.evaluate(() => { location.href = location.pathname + '?deep=1#/addons'; });
-  await page.waitForFunction(() => location.search === '?deep=1' && location.hash === '#/home' && !!window.__vidaaBackGuard, null, { timeout: 30000 });
+  // Give the bottom entry a route of its own, as a launch on /#/addons has.
+  await systemBack(page);
+  await page.evaluate(() => history.replaceState({ __vidaaBase: true }, '', '#/addons'));
+  // A key while the old hint is up must not push Home over a real page.
+  await page.keyboard.press('ArrowDown');
+  expect(await state(page)).toMatchObject({ hash: '#/addons', armed: false, restores: 0 });
+
+  // Home above it again, then the TV's Back: no hint, nothing pushed.
+  await page.evaluate(() => { history.pushState(Math.random(), '', '#/home'); window.dispatchEvent(new Event('historyChange')); });
   await page.evaluate(() => history.back());
   await page.waitForFunction(() => location.hash === '#/addons');
   await page.waitForTimeout(3600);
-  expect(await page.evaluate(() => ({ hash: location.hash, armed: window.__vidaaBackGuard.armed(), restores: window.__vidaaBackGuard.restores() })))
-    .toEqual({ hash: '#/addons', armed: false, restores: 0 });
+  expect(await state(page)).toMatchObject({ hash: '#/addons', armed: false, restores: 0 });
   await expect(page.locator(TOAST)).toHaveCount(0);
 });
 
