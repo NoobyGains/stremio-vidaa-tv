@@ -8,6 +8,7 @@
         var ZOOM_KEY = 'stremio_720p_zoom';
         var PLAYER_ZOOM_KEY = 'stremio_zoom_disable_in_player';
         var UI_ZOOM_SCALE = '65%';
+        var PAGE_FIT_STYLE_ID = 'vidaa-zoom-page-fit';
         // The Theater layout is designed for 1920x1080.
         var DESIGN_WIDTH = 1920;
         var DESIGN_HEIGHT = 1080;
@@ -102,6 +103,30 @@
 
         function setUiZoom(active) {
             var nextZoom = active ? UI_ZOOM_SCALE : '';
+            // Theater reads screen720p while rendering its page class. That
+            // global is not reactive, so the page can mount before our delayed
+            // detection and never receive Theater's 153.8vw/vh compensator.
+            // Then body zoom shrinks a 1280x720 page to 832x468, leaving the
+            // right and bottom of the TV black. Apply the same compensation
+            // to the page whenever UI zoom is on, including later routes.
+            var fitStyle = document.getElementById(PAGE_FIT_STYLE_ID);
+            if (!fitStyle) {
+                fitStyle = document.createElement('style');
+                fitStyle.id = PAGE_FIT_STYLE_ID;
+                document.head.appendChild(fitStyle);
+            }
+            // Theater may add its page-720p class when a route rerenders
+            // after detection. On a player route we remove body zoom, so its
+            // 153.8vw/vh page must return to the actual viewport size too.
+            fitStyle.textContent = 'body[data-vidaa-ui-zoom="false"] #root > [class*="page-720p"] {' +
+                'width:100vw !important;height:100vh !important;}';
+            if (active) {
+                var percent = parseFloat(nextZoom);
+                var inverse = 10000 / percent;
+                fitStyle.textContent += 'body[data-vidaa-ui-zoom="true"] #root > [class^="page-"] {' +
+                    'width:' + inverse.toFixed(3) + 'vw !important;' +
+                    'height:' + inverse.toFixed(3) + 'vh !important;}';
+            }
             if (document.body.style.zoom !== nextZoom) {
                 document.body.style.zoom = nextZoom;
             }
@@ -198,9 +223,15 @@
         };
         window.__resetVidaaTweaks = window.__triggerResetVidaaTweaks;
 
-        window.addEventListener('hashchange', function() {
+        function onRouteChange() {
             refreshZoom('route-change');
-        });
+        }
+        // Theater navigates with history.pushState/replaceState and emits
+        // historyChange; those transitions do not fire hashchange. Listen to
+        // both so entering a player removes UI zoom and returning restores it.
+        window.addEventListener('hashchange', onRouteChange);
+        window.addEventListener('historyChange', onRouteChange);
+        window.addEventListener('popstate', onRouteChange);
 
         setTimeout(function() {
             window.screen720p = false;

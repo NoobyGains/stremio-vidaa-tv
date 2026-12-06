@@ -101,7 +101,7 @@ test('auto-native never hands /webtorrent/ stream URLs to the native player (beh
   expect(out.pauseCalls).toBe(0);
 });
 
-test('video-prep never warms /webtorrent/ stream URLs (behavioral)', async ({ page }) => {
+test('video-prep preconnects direct streams without a duplicate Range request', async ({ page }) => {
   await bootApp(page, { core: 'none' });
   const calls = await page.evaluate(async () => {
     const seen = [];
@@ -109,16 +109,13 @@ test('video-prep never warms /webtorrent/ stream URLs (behavioral)', async ({ pa
     window.fetch = function (url, opts) { seen.push(String(url)); return orig.apply(this, arguments); };
     try {
       window.__warmStreamHost(location.origin + '/webtorrent/abc123/file.mkv');
-      window.__warmStreamHost('http://cdn.example/movie.mp4'); // positive control
+      window.__warmStreamHost('http://cdn.example/movie.mp4');
       await new Promise((r) => setTimeout(r, 100));
     } finally { window.fetch = orig; }
     return seen;
   });
-  // Same-origin SW-served URLs: preconnect is pointless and a warm-up fetch
-  // would double-pull the torrent head.
-  expect(calls.some((u) => u.indexOf('/webtorrent/') !== -1)).toBe(false);
-  // The watcher itself works (the control URL does get warmed).
-  expect(calls).toContain('http://cdn.example/movie.mp4');
+  expect(calls).toEqual([]);
+  await expect(page.locator('link[rel="preconnect"][href="http://cdn.example"]')).toHaveCount(1);
 });
 
 test('webtorrent-streaming patch keeps the streaming + honest-failure story (source exception)', () => {

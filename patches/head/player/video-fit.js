@@ -43,7 +43,8 @@
     function applyToVideo(video) {
         if (!video) return;
         var mode = getMode();
-        var t = computeTransform(
+        // Native Fit needs no box measurement, even when undoing Crop.
+        var t = mode === 'contain' ? '' : computeTransform(
             video.clientWidth || window.innerWidth,
             video.clientHeight || window.innerHeight,
             video.videoWidth, video.videoHeight, mode

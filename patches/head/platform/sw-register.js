@@ -1,6 +1,31 @@
     window.__BUILD_COMMIT__ = 'b5e0f7d';
     // Release channel ('stable' or e.g. 'beta'); stamped by scripts/build.mjs from VIDAA_CHANNEL.
     window.__BUILD_CHANNEL__ = 'stable';
+    // Channel label: both channels look the same on a TV, and the launcher
+    // cannot say which address a tile opens. A build that is not stable says
+    // so in the corner version label ("v10 beta abc1234"); stable keeps "v10".
+    window.__vidaaChannelLabel = function(version, channel, commit) {
+        var text = String(version || '');
+        if (!channel || channel === 'stable') return text;
+        return text + ' ' + channel + (commit ? ' ' + commit : '');
+    };
+    window.__vidaaApplyChannelLabel = function(channel, commit) {
+        var el = document.getElementById('patch-version');
+        if (!el) return null;
+        var base = el.getAttribute('data-version');
+        if (base === null) { base = el.textContent || ''; el.setAttribute('data-version', base); }
+        el.textContent = window.__vidaaChannelLabel(base, channel, commit);
+        // Readable from the sofa on a non-stable channel; stable stays faint.
+        var marked = !!channel && channel !== 'stable';
+        el.style.color = marked ? 'rgba(255,255,255,0.75)' : 'rgba(255,255,255,0.3)';
+        el.style.fontSize = marked ? '14px' : '10px';
+        return el.textContent;
+    };
+    (function() {
+        function apply() { window.__vidaaApplyChannelLabel(window.__BUILD_CHANNEL__, window.__BUILD_COMMIT__); }
+        if (document.getElementById('patch-version')) apply();
+        else document.addEventListener('DOMContentLoaded', apply);
+    })();
     // Register service worker with auto-update.
     // Hygiene since P1.13: registration failures are LOGGED (the old empty
     // catch left a silently absent cache/update path — nothing to diagnose),
