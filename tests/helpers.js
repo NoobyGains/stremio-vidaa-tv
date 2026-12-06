@@ -385,6 +385,10 @@ const USER = {
  * may answer an api.strem.io call itself (return the full response body, or
  * undefined to fall through); opts.other(url) likewise for any other host.
  */
+// opts.url opens a specific first-page route; opts.skipAuthenticate verifies a
+// profile restored by the real core in an existing browser context; and
+// opts.waitForRows=false waits for Home routing without requiring a focused
+// catalog card (useful for a second browser tab).
 async function bootHome(page, opts) {
   const json = (body) => ({
     status: 200,
@@ -427,13 +431,16 @@ async function bootHome(page, opts) {
     }
   );
 
-  await bootApp(page, Object.assign({}, opts || {}, { core: 'real', url: '/' }));
+  await bootApp(page, Object.assign({}, opts || {}, { core: 'real', url: (opts && opts.url) || '/' }));
   state.addons = await page.evaluate(async () => (await window.core.getState('ctx')).profile.addons);
-  await page.evaluate(() => window.core.dispatch(
-    { action: 'Ctx', args: { action: 'Authenticate', args: { type: 'LoginWithToken', token: 'dpad-test-token' } } },
-    'ctx'
-  ));
+  if (!(opts && opts.skipAuthenticate)) {
+    await page.evaluate(() => window.core.dispatch(
+      { action: 'Ctx', args: { action: 'Authenticate', args: { type: 'LoginWithToken', token: 'dpad-test-token' } } },
+      'ctx'
+    ));
+  }
   await page.waitForFunction(() => location.hash.indexOf('#/home') === 0, null, { timeout: 15000 });
+  if (opts && opts.waitForRows === false) return;
   // Two catalog rows rendered, and one item focused.
   await page.waitForFunction(
     () => !!document.querySelector('[focused="true"]') &&
