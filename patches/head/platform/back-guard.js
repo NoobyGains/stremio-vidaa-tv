@@ -44,8 +44,19 @@
         log.error('could not mark the first history entry:', (e && e.message) || e);
     }
 
+    // The bottom entry normally has no route in its address. Launched on a
+    // deep link (…/#/detail/…) it has one: the router shows that page on
+    // Back, so it is an ordinary page and the guard stays out of it.
+    function baseHasRoute() {
+        return (window.location.hash || '').length > 2;
+    }
+
     function remember() {
-        if (!onBaseEntry() && window.location.hash) lastRouteHash = window.location.hash;
+        if (onBaseEntry() || !window.location.hash) return;
+        lastRouteHash = window.location.hash;
+        // A page opened while the hint is up (with no key press, e.g. a
+        // delayed search commit): the user carried on, the hint is stale.
+        if (armed) disarm();
     }
 
     function hideToast() {
@@ -63,7 +74,7 @@
     // never changed, only the address under it did.
     function restore(why) {
         disarm();
-        if (!onBaseEntry() || !lastRouteHash) return;
+        if (!onBaseEntry() || baseHasRoute() || !lastRouteHash) return;
         try {
             window.history.pushState(Math.random(), '', lastRouteHash);
             restores++;
@@ -79,6 +90,7 @@
     window.addEventListener('popstate', function() {
         if (!onBaseEntry()) { remember(); return; }
         if (!lastRouteHash) return;            // nothing of the app's above this entry yet
+        if (baseHasRoute()) return;             // deep-link launch: a real page
         if (armed) return;                      // already waiting for the second Back
         armed = true;
         log('Back went below the first screen (' + lastRouteHash + '); waiting ' + WINDOW_MS + ' ms');

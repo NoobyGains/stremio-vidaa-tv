@@ -105,6 +105,29 @@ test('an address set by hand is not mistaken for a Back below the first screen',
   await expect(page.locator(TOAST)).toHaveCount(0);
 });
 
+test('launched on a deep link: Back to that page is a normal page, not an exit prompt', async ({ page }) => {
+  await bootHome(page);
+  // A fresh document whose first entry is itself a route.
+  await page.evaluate(() => { location.href = location.pathname + '?deep=1#/addons'; });
+  await page.waitForFunction(() => location.search === '?deep=1' && location.hash === '#/home' && !!window.__vidaaBackGuard, null, { timeout: 30000 });
+  await page.evaluate(() => history.back());
+  await page.waitForFunction(() => location.hash === '#/addons');
+  await page.waitForTimeout(3600);
+  expect(await page.evaluate(() => ({ hash: location.hash, armed: window.__vidaaBackGuard.armed(), restores: window.__vidaaBackGuard.restores() })))
+    .toEqual({ hash: '#/addons', armed: false, restores: 0 });
+  await expect(page.locator(TOAST)).toHaveCount(0);
+});
+
+test('a page opened while the hint is up cancels it', async ({ page }) => {
+  await bootHome(page);
+  await systemBack(page);
+  expect((await state(page)).armed).toBe(true);
+  // A route pushed with no key press (e.g. a delayed search commit).
+  await page.evaluate(() => { history.pushState(Math.random(), '', '#/search'); window.dispatchEvent(new Event('historyChange')); });
+  expect(await state(page)).toMatchObject({ hash: '#/search', armed: false, restores: 0 });
+  await expect(page.locator(TOAST)).toHaveCount(0);
+});
+
 test('ordinary navigation never arms the guard', async ({ page }) => {
   await bootHome(page, withDetails());
   await page.keyboard.press('Enter');
