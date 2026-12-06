@@ -385,8 +385,9 @@ const USER = {
  * may answer an api.strem.io call itself (return the full response body, or
  * undefined to fall through); opts.other(url) likewise for any other host.
  */
-// opts.url opens a specific first-page route; opts.skipAuthenticate verifies a
-// profile restored by the real core in an existing browser context; and
+// opts.url opens a specific first-page route; opts.viewport selects a TV size.
+// opts.skipAuthenticate verifies a profile restored by the real core in an
+// existing browser context; and
 // opts.waitForRows=false waits for Home routing without requiring a focused
 // catalog card (useful for a second browser tab).
 async function bootHome(page, opts) {
@@ -397,7 +398,7 @@ async function bootHome(page, opts) {
     body: JSON.stringify(body),
   });
   const state = { addons: [] };
-  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.setViewportSize((opts && opts.viewport) || { width: 1920, height: 1080 });
   await page.route(
     (url) => url.hostname !== 'localhost',
     async (route) => {
