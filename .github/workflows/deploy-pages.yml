@@ -37,6 +37,8 @@ jobs:
 
       # The Playwright webServer builds app/ before serving it.
       - name: Run the test suite
+        env:
+          VIDAA_CHANNEL: ${{ vars.VIDAA_CHANNEL || 'stable' }}
         run: npx playwright test --trace off
 
       - name: Upload test results on failure

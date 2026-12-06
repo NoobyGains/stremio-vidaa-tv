@@ -220,20 +220,23 @@ test.describe('engine packaging', () => {
   // Codex finding 3: GitHub Pages project sites share one origin, so the
   // activate step must delete only OUR old caches, never another app's.
   test('activation removes our old caches but leaves the caches of other apps alone', async ({ page }) => {
+    const channel = (process.env.VIDAA_CHANNEL || 'stable').trim().toLowerCase();
+    const prefix = channel === 'stable' ? 'stremio-vidaa-v' : `stremio-vidaa-${channel}-v`;
+    const stale = prefix + '1-0ld0ld0';
+    const sibling = channel === 'stable' ? 'stremio-vidaa-beta-v10-abc1234' : 'stremio-vidaa-v10-abc1234';
     await page.goto('/empty.png'); // same origin, no service worker registered yet
-    await page.evaluate(async () => {
+    await page.evaluate(async ({ stale, sibling }) => {
       await (await caches.open('some-other-app-v1')).put('/x', new Response('keep me'));
-      await (await caches.open('stremio-vidaa-v1-0ld0ld0')).put('/y', new Response('stale'));
-      // The beta channel is a second site on the same origin: its cache must survive too.
-      await (await caches.open('stremio-vidaa-beta-v10-abc1234')).put('/z', new Response('beta'));
-    });
+      await (await caches.open(stale)).put('/y', new Response('stale'));
+      await (await caches.open(sibling)).put('/z', new Response('keep the other channel'));
+    }, { stale, sibling });
     await bootApp(page);
     await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 15000 });
-    await expect.poll(() => page.evaluate(() => caches.has('stremio-vidaa-v1-0ld0ld0'))).toBe(false);
+    await expect.poll(() => page.evaluate((name) => caches.has(name), stale)).toBe(false);
     expect(await page.evaluate(() => caches.has('some-other-app-v1'))).toBe(true);
-    expect(await page.evaluate(() => caches.has('stremio-vidaa-beta-v10-abc1234'))).toBe(true);
-    expect(await page.evaluate(() => window.__BUILD_CHANNEL__)).toBe('stable');
-    const ours = await page.evaluate(async () => (await caches.keys()).filter((n) => n.indexOf('stremio-vidaa-v') === 0));
+    expect(await page.evaluate((name) => caches.has(name), sibling)).toBe(true);
+    expect(await page.evaluate(() => window.__BUILD_CHANNEL__)).toBe(channel);
+    const ours = await page.evaluate(async (prefix) => (await caches.keys()).filter((n) => n.startsWith(prefix)), prefix);
     expect(ours.length).toBe(1);
   });
 

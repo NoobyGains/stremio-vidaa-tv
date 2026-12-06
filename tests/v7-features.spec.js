@@ -23,7 +23,8 @@ test.describe('Index HTML structure', () => {
   test('version indicator shows the site version', async ({ page }) => {
     await bootApp(page, { core: 'none' });
     const version = page.locator('#patch-version');
-    await expect(version).toHaveText('v' + SITE_VERSION);
+    await expect(version).toHaveAttribute('data-version', 'v' + SITE_VERSION);
+    await expect(version).toContainText('v' + SITE_VERSION);
   });
 
   test('root div exists', async ({ page }) => {
